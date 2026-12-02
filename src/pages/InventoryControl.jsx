@@ -51,6 +51,53 @@ const formatDateRangeLabel = (startStr, endStr) => {
   }
 };
 
+/* ─── columns of one month ─── */
+// Order: stock awal, stock in, [total in], awal + masuk, stock out, [total out], sisa.
+// The two [total] columns only exist when a month has several weeks.
+const calculateMonth = (stockAwal, stockInList, stockOutList) => {
+  const totalStockIn = stockInList.reduce((a, b) => a + b, 0);
+  const totalStockOut = stockOutList.reduce((a, b) => a + b, 0);
+  const awalMasuk = stockAwal + totalStockIn;
+  return {
+    stockAwal,
+    stockInList,
+    totalStockIn,
+    awalMasuk,
+    stockOutList,
+    totalStockOut,
+    sisa: awalMasuk - totalStockOut,
+  };
+};
+
+const monthColumnCount = (periodCount) => periodCount * 2 + (periodCount > 1 ? 5 : 3);
+
+const MonthCells = ({ month, footer = false }) => {
+  const cell = `border-r px-3 py-2 text-right tabular-nums font-extrabold ${footer ? 'border-gray-300' : 'border-gray-200'}`;
+  const weekCell = `border-r px-2.5 py-2 text-right tabular-nums ${footer ? 'border-gray-300' : 'border-gray-200'}`;
+  const hasWeeks = month.stockInList.length > 1;
+  const week = (value) => (footer || value > 0 ? fmt(value) : <span className="text-gray-300">0</span>);
+
+  return (
+    <>
+      <td className={`${cell} text-gray-900 ${footer ? 'bg-gray-200' : 'bg-gray-100/70'}`}>{fmt(month.stockAwal)}</td>
+      {month.stockInList.map((val, i) => (
+        <td key={`in_${i}`} className={`${weekCell} ${footer ? 'text-blue-800' : 'text-blue-700'}`}>{week(val)}</td>
+      ))}
+      {hasWeeks && (
+        <td className={`${cell} text-blue-950 ${footer ? 'bg-blue-100' : 'bg-blue-50'}`}>{fmt(month.totalStockIn)}</td>
+      )}
+      <td className={`${cell} text-blue-950 ${footer ? 'bg-blue-200/80' : 'bg-blue-100/70'}`}>{fmt(month.awalMasuk)}</td>
+      {month.stockOutList.map((val, i) => (
+        <td key={`out_${i}`} className={`${weekCell} ${footer ? 'text-amber-800' : 'text-amber-700'}`}>{week(val)}</td>
+      ))}
+      {hasWeeks && (
+        <td className={`${cell} text-rose-950 ${footer ? 'bg-rose-100' : 'bg-rose-50'}`}>{fmt(month.totalStockOut)}</td>
+      )}
+      <td className={`${cell} text-emerald-950 ${footer ? 'bg-emerald-200' : 'bg-emerald-100/80'}`}>{fmt(month.sisa)}</td>
+    </>
+  );
+};
+
 /* ─── skeleton row ─── */
 const SkeletonRow = ({ colCount }) => (
   <tr className="animate-pulse border-b border-gray-200">
@@ -97,7 +144,6 @@ const InventoryControl = () => {
   const [columnFilters, setColumnFilters] = useState({
     item: '',
     plu: '',
-    stockAwal: '',
   });
 
   const [page, setPage] = useState(1);
@@ -208,56 +254,30 @@ const InventoryControl = () => {
       ) {
         return false;
       }
-      if (
-        columnFilters.stockAwal &&
-        !String(row.stockAwal || '')
-          .toLowerCase()
-          .includes(columnFilters.stockAwal.toLowerCase())
-      ) {
-        return false;
-      }
       return true;
     });
   }, [data, columnFilters]);
 
   /* ─── computed totals per month ─── */
-  const totalStockAwal = useMemo(
-    () => filteredData.reduce((acc, row) => acc + (row.stockAwal || 0), 0),
-    [filteredData]
-  );
-
   const monthSummary = useMemo(() => {
-    let runningGrandStock = totalStockAwal;
+    let runningGrandStock = filteredData.reduce((acc, row) => acc + (row.stockAwal || 0), 0);
     return groupedMonths.map((g) => {
-      const stockInPerPeriod = g.periods.map((p) =>
-        filteredData.reduce((sum, row) => sum + (row.months?.[p.originalIdx]?.stockIn || 0), 0)
-      );
-      const totalStockIn = stockInPerPeriod.reduce((sum, v) => sum + v, 0);
-
-      const stockOutPerPeriod = g.periods.map((p) =>
-        filteredData.reduce((sum, row) => sum + (row.months?.[p.originalIdx]?.stockOut || 0), 0)
-      );
-      const totalStockOut = stockOutPerPeriod.reduce((sum, v) => sum + v, 0);
-
-      runningGrandStock = runningGrandStock + totalStockIn - totalStockOut;
-
-      return {
-        monthKey: g.monthKey,
-        stockInPerPeriod,
-        totalStockIn,
-        stockOutPerPeriod,
-        totalStockOut,
-        stockAkhir: runningGrandStock,
-      };
+      const sumPerPeriod = (field) =>
+        g.periods.map((p) =>
+          filteredData.reduce((sum, row) => sum + (row.months?.[p.originalIdx]?.[field] || 0), 0)
+        );
+      const month = calculateMonth(runningGrandStock, sumPerPeriod('stockIn'), sumPerPeriod('stockOut'));
+      runningGrandStock = month.sisa;
+      return { monthKey: g.monthKey, ...month };
     });
-  }, [filteredData, groupedMonths, totalStockAwal]);
+  }, [filteredData, groupedMonths]);
 
   /* ─── column count for skeleton & top banner ─── */
   const totalPeriodCols = useMemo(() => {
-    return groupedMonths.reduce((acc, g) => acc + (g.periods.length * 2 + 3), 0);
+    return groupedMonths.reduce((acc, g) => acc + monthColumnCount(g.periods.length), 0);
   }, [groupedMonths]);
 
-  const colCount = 3 + totalPeriodCols;
+  const colCount = 2 + totalPeriodCols;
 
   return (
     <div className="space-y-4">
@@ -387,9 +407,6 @@ const InventoryControl = () => {
                 <th rowSpan={4} className="min-w-[90px] border-r border-slate-700 px-3 py-2 text-left whitespace-nowrap">
                   PLU
                 </th>
-                <th rowSpan={4} className="min-w-[110px] border-r border-slate-700 px-3 py-2 text-right whitespace-nowrap bg-emerald-950/40">
-                  STOCK AWAL
-                </th>
 
                 {/* Date Range Top Banner spanning across all month groups */}
                 <th
@@ -405,7 +422,7 @@ const InventoryControl = () => {
                 {groupedMonths.map((g) => (
                   <th
                     key={`m_head_${g.monthKey}`}
-                    colSpan={g.periods.length * 2 + 3}
+                    colSpan={monthColumnCount(g.periods.length)}
                     className="border-r border-rose-300 px-3 py-1.5 text-center font-extrabold tracking-wider bg-rose-100/90 text-rose-950 uppercase border-b border-slate-300"
                   >
                     {g.monthName}
@@ -413,47 +430,53 @@ const InventoryControl = () => {
                 ))}
               </tr>
 
-              {/* Row 3: STOCK IN, TOTAL STOCK IN, STOCK OUT, TOTAL STOCK, STOCK AKHIR */}
+              {/* Row 3: STOCK AWAL, STOCK IN, AWAL + MASUK, STOCK OUT, SETELAH KELUAR */}
               <tr className="text-slate-900 font-bold text-xs border-b border-slate-300">
-                {groupedMonths.map((g) => (
-                  <React.Fragment key={`sub_head_${g.monthKey}`}>
-                    {/* STOCK IN */}
-                    <th
-                      colSpan={g.periods.length}
-                      className="border-r border-slate-300 px-2 py-1 text-center bg-blue-100 text-blue-950 font-extrabold uppercase tracking-wide whitespace-nowrap border-b border-slate-300"
-                    >
-                      STOCK IN
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="border-r border-slate-400 px-3 py-1 text-right font-extrabold bg-blue-200 text-blue-950 whitespace-nowrap align-middle"
-                    >
-                      TOTAL STOCK IN
-                    </th>
+                {groupedMonths.map((g) => {
+                  const hasWeeks = g.periods.length > 1;
+                  const single = 'border-r border-slate-400 px-3 py-1 text-right font-extrabold align-middle';
+                  return (
+                    <React.Fragment key={`sub_head_${g.monthKey}`}>
+                      <th rowSpan={2} className={`${single} bg-slate-200 text-slate-900 whitespace-nowrap`}>
+                        STOCK AWAL
+                      </th>
 
-                    {/* STOCK OUT */}
-                    <th
-                      colSpan={g.periods.length}
-                      className="border-r border-slate-300 px-2 py-1 text-center bg-amber-100 text-amber-950 font-extrabold uppercase tracking-wide whitespace-nowrap border-b border-slate-300"
-                    >
-                      STOCK OUT
-                    </th>
-                    <th
-                      rowSpan={2}
-                      className="border-r border-slate-400 px-3 py-1 text-right font-extrabold bg-rose-200/90 text-rose-950 whitespace-nowrap align-middle"
-                    >
-                      TOTAL STOCK
-                    </th>
+                      {/* STOCK IN */}
+                      <th
+                        colSpan={g.periods.length}
+                        className="border-r border-slate-300 px-2 py-1 text-center bg-blue-100 text-blue-950 font-extrabold uppercase tracking-wide whitespace-nowrap border-b border-slate-300"
+                      >
+                        STOCK IN
+                      </th>
+                      {hasWeeks && (
+                        <th rowSpan={2} className={`${single} bg-blue-100 text-blue-950 whitespace-nowrap`}>
+                          TOTAL STOCK IN
+                        </th>
+                      )}
+                      <th rowSpan={2} className={`${single} min-w-[110px] bg-blue-200 text-blue-950`}>
+                        TOTAL STOCK
+                        <span className="block text-[10px] font-semibold">(AWAL + MASUK)</span>
+                      </th>
 
-                    {/* STOCK AKHIR */}
-                    <th
-                      rowSpan={2}
-                      className="border-r border-slate-400 px-3 py-1 text-right font-extrabold bg-emerald-200 text-emerald-950 whitespace-nowrap align-middle"
-                    >
-                      STOCK AKHIR
-                    </th>
-                  </React.Fragment>
-                ))}
+                      {/* STOCK OUT */}
+                      <th
+                        colSpan={g.periods.length}
+                        className="border-r border-slate-300 px-2 py-1 text-center bg-amber-100 text-amber-950 font-extrabold uppercase tracking-wide whitespace-nowrap border-b border-slate-300"
+                      >
+                        STOCK OUT
+                      </th>
+                      {hasWeeks && (
+                        <th rowSpan={2} className={`${single} bg-rose-100 text-rose-950 whitespace-nowrap`}>
+                          TOTAL STOCK OUT
+                        </th>
+                      )}
+                      <th rowSpan={2} className={`${single} min-w-[110px] bg-emerald-200 text-emerald-950`}>
+                        TOTAL STOCK
+                        <span className="block text-[10px] font-semibold">(SETELAH KELUAR)</span>
+                      </th>
+                    </React.Fragment>
+                  );
+                })}
               </tr>
 
               {/* Row 4: Sub-Period Headers (W1, W2, W3, W4...) */}
@@ -503,15 +526,6 @@ const InventoryControl = () => {
                     className="w-full rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-800 placeholder-gray-400 focus:border-indigo-500 focus:outline-none"
                   />
                 </th>
-                <th className="border-r border-slate-300 px-1 py-1">
-                  <input
-                    type="text"
-                    value={columnFilters.stockAwal}
-                    onChange={(e) => setColumnFilters((p) => ({ ...p, stockAwal: e.target.value }))}
-                    placeholder="Filter Stock Awal..."
-                    className="w-full rounded border border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-800 placeholder-gray-400 focus:border-indigo-500 focus:outline-none text-right"
-                  />
-                </th>
                 <th colSpan={totalPeriodCols || 1} className="border-r border-slate-300 bg-slate-100/50" />
               </tr>
             </thead>
@@ -542,56 +556,17 @@ const InventoryControl = () => {
                         {row.namaBarang || '—'}
                       </td>
                       <td className="border-r border-gray-200 px-3 py-2 text-gray-700 tabular-nums">{row.plu || '—'}</td>
-                      <td className="border-r border-gray-200 px-3 py-2 text-right font-bold tabular-nums text-gray-900 bg-gray-50/30">
-                        {fmt(row.stockAwal)}
-                      </td>
 
                       {/* Grouped Month Columns */}
                       {groupedMonths.map((g) => {
-                        const stockInList = g.periods.map((p) => row.months?.[p.originalIdx]?.stockIn || 0);
-                        const totalStockIn = stockInList.reduce((a, b) => a + b, 0);
-
-                        const stockOutList = g.periods.map((p) => row.months?.[p.originalIdx]?.stockOut || 0);
-                        const totalStockOut = stockOutList.reduce((a, b) => a + b, 0);
-
-                        runningStock = runningStock + totalStockIn - totalStockOut;
-
-                        return (
-                          <React.Fragment key={`m_row_${row.itemId}_${g.monthKey}`}>
-                            {/* Stock In per week */}
-                            {stockInList.map((val, pIdx) => (
-                              <td
-                                key={`in_cell_${pIdx}`}
-                                className="border-r border-gray-200 px-2.5 py-2 text-right tabular-nums text-blue-700"
-                              >
-                                {val > 0 ? fmt(val) : <span className="text-gray-300">0</span>}
-                              </td>
-                            ))}
-                            {/* Total Stock In */}
-                            <td className="border-r border-gray-300 px-3 py-2 text-right font-extrabold tabular-nums text-blue-950 bg-blue-100/70">
-                              {fmt(totalStockIn)}
-                            </td>
-
-                            {/* Stock Out per week */}
-                            {stockOutList.map((val, pIdx) => (
-                              <td
-                                key={`out_cell_${pIdx}`}
-                                className="border-r border-gray-200 px-2.5 py-2 text-right tabular-nums text-amber-700"
-                              >
-                                {val > 0 ? fmt(val) : <span className="text-gray-300">0</span>}
-                              </td>
-                            ))}
-                            {/* Total Stock Out */}
-                            <td className="border-r border-gray-300 px-3 py-2 text-right font-extrabold tabular-nums text-rose-950 bg-rose-100/70">
-                              {fmt(totalStockOut)}
-                            </td>
-
-                            {/* Stock Akhir for this Month */}
-                            <td className="border-r border-gray-300 px-3 py-2 text-right font-extrabold tabular-nums text-emerald-950 bg-emerald-100/80">
-                              {fmt(runningStock)}
-                            </td>
-                          </React.Fragment>
+                        const month = calculateMonth(
+                          runningStock,
+                          g.periods.map((p) => row.months?.[p.originalIdx]?.stockIn || 0),
+                          g.periods.map((p) => row.months?.[p.originalIdx]?.stockOut || 0)
                         );
+                        runningStock = month.sisa;
+
+                        return <MonthCells key={`m_row_${row.itemId}_${g.monthKey}`} month={month} />;
                       })}
                     </tr>
                   );
@@ -604,38 +579,10 @@ const InventoryControl = () => {
               <tr>
                 <td className="sticky left-0 z-10 bg-gray-100 border-r border-gray-300 px-3 py-2">TOTAL</td>
                 <td className="border-r border-gray-300 px-3 py-2">—</td>
-                <td className="border-r border-gray-300 px-3 py-2 text-right text-gray-900 font-bold">
-                  {fmt(totalStockAwal)}
-                </td>
 
                 {/* Per Month Summary Totals */}
                 {monthSummary.map((summary) => (
-                  <React.Fragment key={`foot_${summary.monthKey}`}>
-                    {/* Stock In per week */}
-                    {summary.stockInPerPeriod.map((val, pIdx) => (
-                      <td key={`tot_in_${pIdx}`} className="border-r border-gray-300 px-2.5 py-2 text-right text-blue-800">
-                        {fmt(val)}
-                      </td>
-                    ))}
-                    <td className="border-r border-gray-300 px-3 py-2 text-right text-blue-950 font-extrabold bg-blue-200/80">
-                      {fmt(summary.totalStockIn)}
-                    </td>
-
-                    {/* Stock Out per week */}
-                    {summary.stockOutPerPeriod.map((val, pIdx) => (
-                      <td key={`tot_out_${pIdx}`} className="border-r border-gray-300 px-2.5 py-2 text-right text-amber-800">
-                        {fmt(val)}
-                      </td>
-                    ))}
-                    <td className="border-r border-gray-300 px-3 py-2 text-right text-rose-950 font-extrabold bg-rose-200/80">
-                      {fmt(summary.totalStockOut)}
-                    </td>
-
-                    {/* Stock Akhir for this Month */}
-                    <td className="border-r border-gray-300 px-3 py-2 text-right text-emerald-950 font-extrabold bg-emerald-200">
-                      {fmt(summary.stockAkhir)}
-                    </td>
-                  </React.Fragment>
+                  <MonthCells key={`foot_${summary.monthKey}`} month={summary} footer />
                 ))}
               </tr>
             </tfoot>
