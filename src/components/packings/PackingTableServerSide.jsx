@@ -209,6 +209,17 @@ const PackingTableServerSide = forwardRef(({
       delete mappedFilters.tanggal_expired;
     }
 
+    // Handle date range filters for the last print date
+    if (mappedFilters.print_date && typeof mappedFilters.print_date === 'object') {
+      if (mappedFilters.print_date.from) {
+        mappedFilters.print_date_start = mappedFilters.print_date.from;
+      }
+      if (mappedFilters.print_date.to) {
+        mappedFilters.print_date_end = mappedFilters.print_date.to;
+      }
+      delete mappedFilters.print_date;
+    }
+
     if (companyId) {
       mappedFilters.companyId = companyId;
     }
@@ -726,7 +737,26 @@ const PackingTableServerSide = forwardRef(({
         (row) => row.last_printed_at || (row.is_printed ? row.updatedAt : null),
         {
           id: 'print_date',
-          header: 'Tanggal Print Terakhir',
+          header: ({ column }) => {
+            const filterValue = column.getFilterValue() || { from: '', to: '' };
+            return (
+              <div className='space-y-0.5'>
+                <div className='font-medium text-xs'>Tanggal Print Terakhir</div>
+                <div className='flex flex-col gap-0.5' onClick={(e) => e.stopPropagation()}>
+                  <DateFilter
+                    value={filterValue.from ?? ''}
+                    onChange={(val) => { column.setFilterValue({ ...filterValue, from: val }); setPage(1); }}
+                    placeholder="Dari"
+                  />
+                  <DateFilter
+                    value={filterValue.to ?? ''}
+                    onChange={(val) => { column.setFilterValue({ ...filterValue, to: val }); setPage(1); }}
+                    placeholder="Sampai"
+                  />
+                </div>
+              </div>
+            );
+          },
           cell: (info) => {
             const isPrinted = info.row.original.is_printed;
             const val = info.getValue();
