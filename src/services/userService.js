@@ -97,6 +97,15 @@ class UserService {
     }
   }
 
+  async grantCompanyAccess(userId, companyId, adminKey) {
+    const response = await this.api.put(
+      `/users/${encodeURIComponent(userId)}/companies/${encodeURIComponent(companyId)}`,
+      null,
+      { headers: { 'x-company-access-api-key': adminKey } },
+    );
+    return response.data.data;
+  }
+
   async deleteUser(id) {
     try {
       const response = await this.api.delete(`/users/${id}`);

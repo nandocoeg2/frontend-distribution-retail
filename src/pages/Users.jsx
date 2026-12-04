@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import useUsers from '@/hooks/useUsersPage';
 import UserTable from '@/components/users/UserTable';
+import CompanyAccessModal from '@/components/users/CompanyAccessModal';
+import authService from '@/services/authService';
 import UserSearch from '@/components/users/UserSearch';
 import AddUserModal from '@/components/users/AddUserModal';
 import EditUserModal from '@/components/users/EditUserModal';
@@ -32,6 +34,9 @@ const Users = () => {
   const [showViewModal, setShowViewModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [viewingUser, setViewingUser] = useState(null);
+
+  const [companyAccessUser, setCompanyAccessUser] = useState(null);
+  const canGrantCompanyAccess = authService.getUserData()?.role?.name === 'super admin';
 
   const openAddModal = () => setShowAddModal(true);
   const closeAddModal = () => setShowAddModal(false);
@@ -119,6 +124,7 @@ const Users = () => {
               onEdit={openEditModal}
               onDelete={deleteUser}
               onView={openViewModal}
+              onCompanyAccess={canGrantCompanyAccess ? setCompanyAccessUser : undefined}
               searchQuery={activeSearchQuery}
             />
           </div>
@@ -145,6 +151,10 @@ const Users = () => {
         onClose={closeViewModal}
         user={viewingUser}
       />
+
+      {companyAccessUser && (
+        <CompanyAccessModal user={companyAccessUser} onClose={() => setCompanyAccessUser(null)} />
+      )}
 
       {/* Confirmation Dialog */}
       <ConfirmationDialog
