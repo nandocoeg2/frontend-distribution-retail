@@ -126,7 +126,7 @@ const useCustomersPage = () => {
 
       await performSearch(trimmedQuery, nextPage, itemsPerPage);
     } catch (err) {
-      if (err.message?.includes('401') || err.message?.includes('403') || err.message === 'Unauthorized') {
+      if (err.status === 401 || err.message === 'Unauthorized') {
         handleAuthError();
       } else {
         const message = err.message || 'Failed to delete customer';

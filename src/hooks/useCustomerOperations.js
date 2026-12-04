@@ -28,7 +28,7 @@ const useCustomerOperations = () => {
         throw new Error(response.error?.message || 'Failed to create customer');
       }
     } catch (err) {
-      if (err.message.includes('401') || err.message.includes('403') || err.message.includes('Unauthorized')) {
+      if (err.status === 401 || err.message === 'Unauthorized') {
         handleAuthError();
       } else {
         setError(err.message);
@@ -54,7 +54,7 @@ const useCustomerOperations = () => {
         throw new Error(response.error?.message || 'Failed to update customer');
       }
     } catch (err) {
-      if (err.message.includes('401') || err.message.includes('403') || err.message.includes('Unauthorized')) {
+      if (err.status === 401 || err.message === 'Unauthorized') {
         handleAuthError();
       } else {
         setError(err.message);
@@ -75,7 +75,7 @@ const useCustomerOperations = () => {
       toastService.success('Customer deleted successfully');
       return true;
     } catch (err) {
-      if (err.message.includes('401') || err.message.includes('403') || err.message.includes('Unauthorized')) {
+      if (err.status === 401 || err.message === 'Unauthorized') {
         handleAuthError();
       } else {
         setError(err.message);
@@ -100,7 +100,7 @@ const useCustomerOperations = () => {
         throw new Error(response.error?.message || 'Failed to get customer');
       }
     } catch (err) {
-      if (err.message.includes('401') || err.message.includes('403') || err.message.includes('Unauthorized')) {
+      if (err.status === 401 || err.message === 'Unauthorized') {
         handleAuthError();
       } else {
         setError(err.message);

@@ -64,7 +64,7 @@ const AddCustomerModal = ({ onClose, onCustomerAdded }) => {
         )}
 
         {activeTab === 'bulk' && (
-          <BulkUploadCustomer onClose={onClose} />
+          <BulkUploadCustomer onClose={onClose} onSuccess={() => onCustomerAdded?.(false)} />
         )}
         </div>
       </div>

@@ -78,12 +78,17 @@ const BulkUploadCustomer = ({ onClose, onSuccess }) => {
           }
 
           if (isCompleted) {
-            toastService.success('Bulk upload berhasil diproses!');
+            const { createdCount = 0, updatedCount = 0 } = response.data.rowStatistics ?? {};
+            if (createdCount + updatedCount > 0) {
+              toastService.success(`Upload selesai: ${createdCount} customer baru, ${updatedCount} diperbarui`);
+            } else {
+              toastService.error('Upload selesai tanpa data customer baru atau perubahan terkonfirmasi');
+            }
             if (onSuccess) {
               onSuccess();
             }
           } else if (isFailed) {
-            toastService.error('Bulk upload gagal diproses');
+            toastService.error(fileData?.reason || 'Bulk upload gagal diproses');
           }
         }
       }
@@ -103,7 +108,7 @@ const BulkUploadCustomer = ({ onClose, onSuccess }) => {
       const response = await customerService.uploadBulkCustomer(selectedFile);
 
       if (response.success && response.data) {
-        toastService.success(response.data.message || 'File berhasil diupload dan sedang diproses');
+        toastService.info('File diterima dan sedang diproses');
         setUploadStatus({
           bulkId: response.data.bulkId,
           totalFiles: response.data.totalFiles,

@@ -4,6 +4,14 @@ import authService from './authService';
 const baseService = createApiService('customers');
 const API_URL = `${process.env.BACKEND_BASE_URL}api/v1/customers`;
 
+const getCustomerRequestHeaders = () => {
+  const companyId = authService.getCompanyData()?.id;
+  return {
+    Authorization: `Bearer ${authService.getToken()}`,
+    ...(companyId ? { 'x-company-id': companyId } : {}),
+  };
+};
+
 const extractErrorMessage = (errorData, fallbackMessage) => {
   if (!errorData) {
     return fallbackMessage;
@@ -103,12 +111,9 @@ const customerService = {
 
   // Bulk Upload Methods
   downloadBulkTemplate: async () => {
-    const token = authService.getToken();
     const response = await fetch(`${API_URL}/bulk/template`, {
       method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: getCustomerRequestHeaders()
     });
 
     if (!response.ok) {
@@ -143,15 +148,12 @@ const customerService = {
   },
 
   uploadBulkCustomer: async (file) => {
-    const token = authService.getToken();
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch(`${API_URL}/bulk/upload`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      },
+      headers: getCustomerRequestHeaders(),
       body: formData
     });
 
@@ -164,11 +166,8 @@ const customerService = {
   },
 
   getBulkUploadStatus: async (bulkId) => {
-    const token = authService.getToken();
     const response = await fetch(`${API_URL}/bulk/status/${bulkId}`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: getCustomerRequestHeaders()
     });
 
     if (!response.ok) {
@@ -180,15 +179,12 @@ const customerService = {
   },
 
   getAllBulkFiles: async (status = null) => {
-    const token = authService.getToken();
     const url = status
       ? `${API_URL}/bulk/files?status=${encodeURIComponent(status)}`
       : `${API_URL}/bulk/files`;
 
     const response = await fetch(url, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: getCustomerRequestHeaders()
     });
 
     if (!response.ok) {
@@ -204,16 +200,13 @@ const customerService = {
    * @param {string} searchQuery - Optional search query to filter data
    */
   exportExcel: async (searchQuery = '') => {
-    const token = authService.getToken();
     const url = searchQuery
       ? `${API_URL}/export-excel?q=${encodeURIComponent(searchQuery)}`
       : `${API_URL}/export-excel`;
 
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: getCustomerRequestHeaders()
     });
 
     if (!response.ok) {

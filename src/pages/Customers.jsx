@@ -16,6 +16,7 @@ const Customers = () => {
     customers,
     pagination,
     loading,
+    error,
     searchQuery,
     activeSearchQuery,
     searchLoading,
@@ -62,8 +63,8 @@ const Customers = () => {
     setSelectedCustomerForDetail(null);
   };
 
-  const handleCustomerAdded = () => {
-    closeModal('add');
+  const handleCustomerAdded = (closeAfterAdd = true) => {
+    if (closeAfterAdd) closeModal('add');
     fetchCustomers(pagination.currentPage, pagination.itemsPerPage);
   };
 
@@ -118,6 +119,7 @@ const Customers = () => {
           </div>
 
           <div className={isDetailOpen ? '' : 'mt-1 flex-1 flex flex-col min-h-0'}>
+            {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
             {loading ? (
               <Loading />
             ) : (

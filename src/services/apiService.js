@@ -69,7 +69,7 @@ api.interceptors.response.use(
       const { status, data } = error.response;
       errorData = data; // Preserve full error response
 
-      if (status === 401 || status === 403) {
+      if (status === 401) {
         authService.clearUserData();
 
         if (typeof window !== 'undefined') {
@@ -85,7 +85,7 @@ api.interceptors.response.use(
         toastService.error('Session expired. Please login again.');
         return Promise.reject(new Error('Unauthorized'));
       }
-      errorMessage = data.message || data.error?.message || data.error || `Error ${status}`;
+      errorMessage = data?.message || data?.error?.message || data?.error || `Error ${status}`;
     } else if (error.request) {
       errorMessage = 'Network error. Please check your connection.';
     } else {
@@ -94,6 +94,7 @@ api.interceptors.response.use(
 
     // Create error with message and attach full response data
     const customError = new Error(errorMessage);
+    customError.status = error.response?.status;
     customError.data = errorData; // Attach full error data including issues array
 
     // The hook or component is responsible for showing the toast
