@@ -18,6 +18,7 @@ const createInitialFormData = () => ({
   npwp: '',
   id_tku: '',
   logo: null,
+  invoice_logo_scale: 100,
   signature_surat_jalan_nama: '',
   signature_surat_jalan_image: null,
   signature_invoice_nama: '',
@@ -31,7 +32,7 @@ const AddCompanyModal = ({ show, onClose, onCompanyAdded, handleAuthError }) => 
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: name === 'invoice_logo_scale' ? e.target.valueAsNumber : value
     }));
   };
 
