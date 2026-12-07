@@ -30,6 +30,18 @@ const CompanyForm = ({
             onImageChange={onLogoChange}
             onImageRemove={onLogoRemove}
           />
+          <label className="mt-3 block text-sm font-medium text-gray-700">
+            Ukuran logo invoice ({formData.invoice_logo_scale ?? 100}%)
+            <input
+              type="range"
+              name="invoice_logo_scale"
+              min={50}
+              max={300}
+              value={formData.invoice_logo_scale ?? 100}
+              onChange={handleInputChange}
+              className="block w-full"
+            />
+          </label>
         </div>
 
         {/* Signature SJ Upload Section */}

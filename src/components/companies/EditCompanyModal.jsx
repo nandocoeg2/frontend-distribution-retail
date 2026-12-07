@@ -18,6 +18,7 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
     npwp: '',
     id_tku: '',
     logo: null,
+    invoice_logo_scale: 100,
     signature_surat_jalan_nama: '',
     signature_surat_jalan_image: null,
     signature_invoice_nama: '',
@@ -41,6 +42,7 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
         npwp: company.npwp || '',
         id_tku: company.id_tku || '',
         logo: company.logo || null,
+        invoice_logo_scale: company.invoice_logo_scale ?? 100,
         signature_surat_jalan_nama: company.signature_surat_jalan_nama || '',
         signature_surat_jalan_image: company.signature_surat_jalan_image || null,
         signature_invoice_nama: company.signature_invoice_nama || '',
@@ -53,7 +55,7 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: name === 'invoice_logo_scale' ? e.target.valueAsNumber : value
     }));
   };
 
