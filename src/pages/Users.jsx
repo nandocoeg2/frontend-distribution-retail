@@ -35,7 +35,8 @@ const Users = () => {
   const [editingUser, setEditingUser] = useState(null);
   const [viewingUser, setViewingUser] = useState(null);
   const [companyAccessUser, setCompanyAccessUser] = useState(null);
-  const canGrantCompanyAccess = authService.getUserData()?.role?.name === 'super admin';
+  const roleName = authService.getUserData()?.role?.name?.toLowerCase();
+  const canGrantCompanyAccess = roleName === 'admin' || roleName === 'super admin';
 
   const openAddModal = () => setShowAddModal(true);
   const closeAddModal = () => setShowAddModal(false);
