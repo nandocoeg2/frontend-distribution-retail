@@ -3,6 +3,7 @@ import {
   PencilIcon,
   TrashIcon,
   EyeIcon,
+  BuildingOfficeIcon,
 } from '@heroicons/react/24/outline';
 import { StatusBadge } from '../ui/Badge';
 
@@ -11,7 +12,7 @@ const getDisplayName = (user) => {
   return fullName || user?.username || '-';
 };
 
-const UserTable = ({ users, onEdit, onDelete, onView, searchQuery }) => {
+const UserTable = ({ users, onEdit, onDelete, onView, onCompanyAccess, searchQuery }) => {
   const hasUsers = users.length > 0;
 
   return (
@@ -74,6 +75,16 @@ const UserTable = ({ users, onEdit, onDelete, onView, searchQuery }) => {
                     </td>
                     <td className='px-2.5 py-1.5 align-top'>
                       <div className='flex items-center justify-end gap-1'>
+                        {onCompanyAccess && (
+                          <button
+                            type='button'
+                            onClick={() => onCompanyAccess(user)}
+                            className='inline-flex h-7 items-center gap-1 rounded border border-gray-200 px-2 text-gray-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600'
+                          >
+                            <BuildingOfficeIcon className='h-3.5 w-3.5' aria-hidden='true' />
+                            Akses Company
+                          </button>
+                        )}
                         <button
                           onClick={() => onView(user)}
                           className='inline-flex h-7 w-7 items-center justify-center rounded border border-gray-200 text-gray-500 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600'
