@@ -1,7 +1,7 @@
 import React from 'react';
 import Autocomplete from '@/components/common/Autocomplete';
 
-const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSubmitting, roles = [] }) => {
+const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSubmitting, roles = [], children }) => {
   return (
     <form onSubmit={handleSubmit} className='space-y-6'>
       <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
@@ -121,6 +121,8 @@ const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSub
           </label>
         </div>
       </div>
+
+      {children}
 
       {/* Action Buttons */}
       <div className='flex justify-end space-x-3 pt-6 border-t border-gray-200'>

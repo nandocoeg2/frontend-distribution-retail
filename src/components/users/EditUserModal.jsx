@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import UserForm from '@/components/users/UserForm';
+import CompanyAccessChecklist from '@/components/users/CompanyAccessChecklist';
 import userService from '@/services/userService';
 import toastService from '@/services/toastService';
 import useRoleManagement from '@/hooks/useRoleManagement';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
-const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError }) => {
+const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, canManageCompanyAccess = false }) => {
   const { roles } = useRoleManagement();
   const [formData, setFormData] = useState({
     username: '',
@@ -32,6 +33,54 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError }) 
     }
   }, [user]);
 
+  // Company access (only loaded for admins / super admins)
+  const [companies, setCompanies] = useState(null);
+  const [selectedCompanies, setSelectedCompanies] = useState(() => new Set());
+  const [initialCompanies, setInitialCompanies] = useState(() => new Set());
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [companiesError, setCompaniesError] = useState('');
+
+  useEffect(() => {
+    if (!show || !user || !canManageCompanyAccess) return undefined;
+    let cancelled = false;
+    setCompanies(null);
+    setCompaniesError('');
+    setCompaniesLoading(true);
+    userService.getCompanyAccess(user.id).then((data) => {
+      if (cancelled) return;
+      const ids = new Set(data.filter((c) => c.hasAccess).map((c) => c.id));
+      setCompanies(data);
+      setSelectedCompanies(ids);
+      setInitialCompanies(ids);
+    }).catch((err) => {
+      if (!cancelled) {
+        setCompaniesError(err.response?.data?.message || err.message || 'Gagal memuat akses company.');
+      }
+    }).finally(() => {
+      if (!cancelled) setCompaniesLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [show, user, canManageCompanyAccess]);
+
+  const toggleCompany = (id) => {
+    setSelectedCompanies((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllCompanies = () => {
+    setSelectedCompanies(
+      selectedCompanies.size === companies.length ? new Set() : new Set(companies.map((c) => c.id))
+    );
+  };
+
+  const companiesDirty = Boolean(companies)
+    && (selectedCompanies.size !== initialCompanies.size
+      || [...selectedCompanies].some((id) => !initialCompanies.has(id)));
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({ 
@@ -42,6 +91,10 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError }) 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (companiesDirty && selectedCompanies.size === 0) {
+      toastService.error('Pilih minimal satu company.');
+      return;
+    }
     setIsSubmitting(true);
 
     // Remove empty password field if not provided
@@ -57,6 +110,17 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError }) 
 
     try {
       await userService.updateUser(user.id, filteredData);
+      if (companiesDirty) {
+        try {
+          await userService.setCompanyAccess(user.id, [...selectedCompanies]);
+          setInitialCompanies(new Set(selectedCompanies));
+        } catch (accessErr) {
+          toastService.error(
+            accessErr.response?.data?.message || 'User tersimpan, tetapi akses company gagal disimpan.'
+          );
+          return;
+        }
+      }
       toastService.success('User updated successfully');
       onUserUpdated();
     } catch (err) {
@@ -100,7 +164,19 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError }) 
             closeModal={onClose} 
             isSubmitting={isSubmitting}
             roles={roles}
-          />
+          >
+            {canManageCompanyAccess && (
+              <CompanyAccessChecklist
+                companies={companies}
+                selected={selectedCompanies}
+                onToggle={toggleCompany}
+                onToggleAll={toggleAllCompanies}
+                loading={companiesLoading}
+                error={companiesError}
+                disabled={isSubmitting}
+              />
+            )}
+          </UserForm>
         </div>
       </div>
     </div>
