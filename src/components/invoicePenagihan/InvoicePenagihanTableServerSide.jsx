@@ -267,6 +267,13 @@ const InvoicePenagihanTableServerSide = forwardRef(({
         filters.companyId = companyId;
       }
 
+      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+      const sorting = tableOptions?.state?.sorting || [];
+      if (sorting.length > 0) {
+        filters.sortBy = sorting[0].id;
+        filters.sortOrder = sorting[0].desc ? 'desc' : 'asc';
+      }
+
       return filters;
     },
   }));

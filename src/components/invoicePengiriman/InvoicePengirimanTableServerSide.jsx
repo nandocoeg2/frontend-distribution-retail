@@ -645,7 +645,7 @@ const InvoicePengirimanTableServerSide = ({
           {onPreviewExcel && (
             <button
               onClick={() =>
-                onPreviewExcel(tableOptions.state?.columnFilters || [])
+                onPreviewExcel(tableOptions.state?.columnFilters || [], tableOptions.state?.sorting || [])
               }
               disabled={previewLoading}
               className="inline-flex items-center px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
@@ -666,7 +666,7 @@ const InvoicePengirimanTableServerSide = ({
           {onExportExcel && (
             <button
               onClick={() =>
-                onExportExcel(tableOptions.state?.columnFilters || [])
+                onExportExcel(tableOptions.state?.columnFilters || [], tableOptions.state?.sorting || [])
               }
               disabled={exportLoading}
               className="inline-flex items-center px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"

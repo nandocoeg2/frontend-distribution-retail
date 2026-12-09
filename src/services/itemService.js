@@ -350,12 +350,16 @@ export const getAllBulkFiles = async (status = null) => {
  * Export items to Excel
  * @param {string} searchQuery - Optional search query to filter data
  */
-export const exportExcel = async (searchQuery = '') => {
+export const exportExcel = async (searchQuery = '', { sortBy, sortOrder } = {}) => {
   const companyId = getCompanyId();
 
   const params = new URLSearchParams();
   if (searchQuery) {
     params.append('q', searchQuery);
+  }
+  if (sortBy) {
+    params.append('sortBy', sortBy);
+    params.append('sortOrder', sortOrder === 'asc' ? 'asc' : 'desc');
   }
   if (companyId) {
     params.append('companyId', companyId);

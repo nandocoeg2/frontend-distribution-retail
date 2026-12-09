@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import useKwitansiPage from '@/hooks/useKwitansiPage';
 import {
@@ -34,6 +34,7 @@ const KwitansiPage = () => {
   const [exportExcelLoading, setExportExcelLoading] = useState(false);
   const [showExportConfirmation, setShowExportConfirmation] = useState(false);
   const [pendingExportFilters, setPendingExportFilters] = useState(null);
+  const tableRef = useRef(null);
 
   // PDF Preview states
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
@@ -229,6 +230,13 @@ const KwitansiPage = () => {
       });
     }
 
+    // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+    const sort = tableRef.current?.getSorting?.() || {};
+    if (sort.sortBy) {
+      filters.sortBy = sort.sortBy;
+      filters.sortOrder = sort.sortOrder;
+    }
+
     setPendingExportFilters(filters);
     setShowExportConfirmation(true);
   }, []);
@@ -318,6 +326,7 @@ const KwitansiPage = () => {
           </div>
 
           <KwitansiTableServerSide
+            ref={tableRef}
             onDelete={handleDelete}
             deleteLoading={deleteKwitansiConfirmation.loading}
             initialPage={1}

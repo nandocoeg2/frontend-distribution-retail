@@ -385,6 +385,7 @@ const PackingTableServerSide = forwardRef(({
     tableOptions,
     columnFilters,
     globalFilter,
+    sorting,
   } = useServerSideTable({
     queryHook: usePackingsQuery,
     selectData: (response) => response?.packings ?? [],
@@ -431,6 +432,12 @@ const PackingTableServerSide = forwardRef(({
         mappedFilters.companyId = companyId;
       }
 
+      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+      if (sorting?.length > 0) {
+        mappedFilters.sortBy = sorting[0].id;
+        mappedFilters.sortOrder = sorting[0].desc ? 'desc' : 'asc';
+      }
+
       await exportExcel(mappedFilters);
       toastService.success('Data berhasil diexport ke Excel');
     } catch (err) {
@@ -460,6 +467,11 @@ const PackingTableServerSide = forwardRef(({
 
       if (companyId) {
         mappedFilters.companyId = companyId;
+      }
+
+      if (sorting?.length > 0) {
+        mappedFilters.sortBy = sorting[0].id;
+        mappedFilters.sortOrder = sorting[0].desc ? 'desc' : 'asc';
       }
 
       const response = await previewExportExcel(mappedFilters);

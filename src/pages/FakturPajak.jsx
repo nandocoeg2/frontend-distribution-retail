@@ -76,9 +76,16 @@ const FakturPajakPage = () => {
       setExportLoading(true);
 
       // Get current filters from table
-      const { filters = {} } = currentQueryParams.current || {};
+      const { filters = {}, sorting = [] } = currentQueryParams.current || {};
 
-      await fakturPajakService.exportExcel(filters);
+      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+      const exportParams = { ...filters };
+      if (sorting.length > 0) {
+        exportParams.sortBy = sorting[0].id;
+        exportParams.sortOrder = sorting[0].desc ? 'desc' : 'asc';
+      }
+
+      await fakturPajakService.exportExcel(exportParams);
       toastService.success('Data Faktur Pajak berhasil diexport ke Excel');
     } catch (err) {
       console.error('Export failed:', err);

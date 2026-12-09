@@ -26,7 +26,7 @@ const Items = () => {
       setExportLoading(true);
       // Get current filters from table
       const filters = tableRef.current?.getFilters?.() || {};
-      await exportExcel(filters.q || '');
+      await exportExcel(filters.q || '', { sortBy: filters.sortBy, sortOrder: filters.sortOrder });
       toastService.success('Data berhasil diexport ke Excel');
     } catch (err) {
       console.error('Export failed:', err);

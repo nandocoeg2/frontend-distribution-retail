@@ -419,6 +419,11 @@ const ItemTableServerSide = forwardRef(({
             state.columnFilters.forEach((filter) => {
                 filters[filter.id] = filter.value;
             });
+            // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+            if (state.sorting?.length > 0) {
+                filters.sortBy = state.sorting[0].id;
+                filters.sortOrder = state.sorting[0].desc ? 'desc' : 'asc';
+            }
             return filters;
         },
     }));

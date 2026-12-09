@@ -583,6 +583,12 @@ const PurchaseOrderTableServerSide = forwardRef(({
       // Convert using getQueryParams logic
       const { filters: mappedFilters } = getQueryParams({ filters });
 
+      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+      if (state.sorting?.length > 0) {
+        mappedFilters.sortBy = state.sorting[0].id;
+        mappedFilters.sortOrder = state.sorting[0].desc ? 'desc' : 'asc';
+      }
+
       return mappedFilters;
     }
   }));

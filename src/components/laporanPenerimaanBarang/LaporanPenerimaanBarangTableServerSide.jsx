@@ -27,6 +27,20 @@ import TextColumnFilter from '../common/TextColumnFilter';
 
 const columnHelper = createColumnHelper();
 
+// Kolom yang bisa di-sort di server (harus sama dengan enum sortBy di
+// laporan-penerimaan-barang.schema.ts); kolom lain tidak boleh dikirim ke backend.
+const LPB_SERVER_SORTABLE_COLUMNS = [
+  'tanggal_po',
+  'tanggal_tiba',
+  'tanggal_faktur',
+  'no_lpb',
+  'no_po_pengganti',
+  'createdAt',
+  'updatedAt',
+  'grandtotal_lpb',
+  'grandtotal_invoice',
+];
+
 // Filter Selisih / Grandtotal LPB / Grandtotal Inv berbentuk checklist (seperti filter Excel);
 // disaring client-side di processedReports
 const selisihChecklistFilterFn = () => true;
@@ -237,17 +251,7 @@ const LaporanPenerimaanBarangTableServerSide = ({
       // Only forward sort columns the backend enum accepts (sortBy in
       // laporan-penerimaan-barang.schema.ts); other columns such as
       // 'invoice' or 'selisih' are not server-sortable and cause a 400.
-      const SERVER_SORTABLE = [
-        'tanggal_po',
-        'tanggal_tiba',
-        'tanggal_faktur',
-        'no_lpb',
-        'no_po_pengganti',
-        'createdAt',
-        'updatedAt',
-        'grandtotal_lpb',
-        'grandtotal_invoice',
-      ];
+      const SERVER_SORTABLE = LPB_SERVER_SORTABLE_COLUMNS;
       const serverSorting = Array.isArray(sorting)
         ? sorting.filter((s) => SERVER_SORTABLE.includes(s.id))
         : sorting;
@@ -478,12 +482,18 @@ const LaporanPenerimaanBarangTableServerSide = ({
     );
   }, [reports]);
 
-  // Notify parent of filter changes for export
+  // Notify parent of filter + sort changes for export
   useEffect(() => {
     if (typeof onFiltersChange === 'function') {
-      onFiltersChange(filters);
+      // Sertakan sorting server-side agar hasil export Excel berurutan sama dengan di sistem
+      const activeSort = (sorting || []).find((s) => LPB_SERVER_SORTABLE_COLUMNS.includes(s.id));
+      onFiltersChange(
+        activeSort
+          ? { ...filters, sortBy: activeSort.id, sortOrder: activeSort.desc ? 'desc' : 'asc' }
+          : filters
+      );
     }
-  }, [filters, onFiltersChange]);
+  }, [filters, sorting, onFiltersChange]);
 
   // Handler untuk membuka modal assign
   const handleOpenAssignModal = (report) => {

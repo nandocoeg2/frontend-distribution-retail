@@ -168,11 +168,23 @@ const InvoicePengirimanPage = () => {
     return params;
   }, []);
 
-  const handleExportExcel = useCallback((columnFilters) => {
-    const params = convertFiltersToParams(columnFilters);
+  // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+  const withSorting = useCallback((params, sorting = []) => {
+    if (sorting.length > 0) {
+      return {
+        ...params,
+        sortBy: sorting[0].id,
+        sortOrder: sorting[0].desc ? 'desc' : 'asc',
+      };
+    }
+    return params;
+  }, []);
+
+  const handleExportExcel = useCallback((columnFilters, sorting) => {
+    const params = withSorting(convertFiltersToParams(columnFilters), sorting);
     setExportFilters(params);
     setShowExportConfirmation(true);
-  }, [convertFiltersToParams]);
+  }, [convertFiltersToParams, withSorting]);
 
   const confirmExportExcel = useCallback(async () => {
     setShowExportConfirmation(false);
@@ -188,12 +200,12 @@ const InvoicePengirimanPage = () => {
     }
   }, [exportFilters]);
 
-  const handlePreviewExcel = useCallback(async (columnFilters) => {
+  const handlePreviewExcel = useCallback(async (columnFilters, sorting) => {
     setPreviewLoading(true);
     setShowPreviewModal(true);
 
     try {
-      const params = convertFiltersToParams(columnFilters);
+      const params = withSorting(convertFiltersToParams(columnFilters), sorting);
       setExportFilters(params);
       const response = await invoicePengirimanService.previewExportExcel(params);
       const resData = response?.success ? response.data : response;
@@ -205,7 +217,7 @@ const InvoicePengirimanPage = () => {
     } finally {
       setPreviewLoading(false);
     }
-  }, [convertFiltersToParams]);
+  }, [convertFiltersToParams, withSorting]);
 
 
 

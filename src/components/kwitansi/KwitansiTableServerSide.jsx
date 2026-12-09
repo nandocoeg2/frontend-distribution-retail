@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { createColumnHelper, useReactTable } from '@tanstack/react-table';
 import {
   TrashIcon,
@@ -61,7 +61,7 @@ const resolveKwitansiId = (kwitansi) => {
   return kwitansi.id || kwitansi._id || kwitansi.uuid || null;
 };
 
-const KwitansiTableServerSide = ({
+const KwitansiTableServerSide = forwardRef(({
   onDelete,
   deleteLoading = false,
   initialPage = 1,
@@ -71,7 +71,7 @@ const KwitansiTableServerSide = ({
   selectedKwitansis = [],
   onSelectKwitansi,
   hasSelectedKwitansis = false,
-}) => {
+}, ref) => {
   const [isPrinting, setIsPrinting] = useState(false);
   const [isPrintingPaket, setIsPrintingPaket] = useState(false);
   const [customers, setCustomers] = useState([]);
@@ -173,6 +173,7 @@ const KwitansiTableServerSide = ({
     error,
     tableOptions,
     columnFilters,
+    sorting,
   } = useServerSideTable({
     queryHook: useKwitansiQuery,
     selectData: (response) => response?.kwitansis ?? [],
@@ -602,6 +603,17 @@ const KwitansiTableServerSide = ({
     columns,
   });
 
+  // Expose sorting tabel ke parent agar export Excel berurutan sama dengan di sistem
+  useImperativeHandle(ref, () => ({
+    getSorting: () => {
+      if (!sorting || sorting.length === 0) return {};
+      return {
+        sortBy: sorting[0].id,
+        sortOrder: sorting[0].desc ? 'desc' : 'asc',
+      };
+    },
+  }), [sorting]);
+
   return (
     <div className="space-y-4">
       {/* Toolbar - Reset Filter */}
@@ -715,6 +727,8 @@ const KwitansiTableServerSide = ({
       <ConfirmationDialogComponent />
     </div>
   );
-};
+});
+
+KwitansiTableServerSide.displayName = 'KwitansiTableServerSide';
 
 export default KwitansiTableServerSide;

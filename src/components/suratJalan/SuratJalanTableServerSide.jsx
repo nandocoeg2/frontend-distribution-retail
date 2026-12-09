@@ -685,6 +685,12 @@ const SuratJalanTableServerSide = forwardRef(({
       columnFilters.forEach((filter) => {
         filters[filter.id] = filter.value;
       });
+      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+      const sorting = table?.getState()?.sorting || [];
+      if (sorting.length > 0) {
+        filters.sortBy = sorting[0].id;
+        filters.sortOrder = sorting[0].desc ? 'desc' : 'asc';
+      }
       return filters;
     },
   }));

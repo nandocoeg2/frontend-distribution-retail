@@ -848,8 +848,16 @@ const TandaTerimaFakturTableServerSide = forwardRef((props, ref) => {
       filterObj[f.id] = f.value;
     });
     const queryObj = getQueryParams({ filters: filterObj });
-    return queryObj?.filters || {};
-  }, [tableOptions?.state?.columnFilters, getQueryParams]);
+    const result = { ...(queryObj?.filters || {}) };
+
+    // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
+    const sorting = tableOptions?.state?.sorting || [];
+    if (sorting.length > 0) {
+      result.sortBy = sorting[0].id;
+      result.sortOrder = sorting[0].desc ? 'desc' : 'asc';
+    }
+    return result;
+  }, [tableOptions?.state?.columnFilters, tableOptions?.state?.sorting, getQueryParams]);
 
   const handleConfirmExport = async () => {
     try {

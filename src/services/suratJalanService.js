@@ -288,6 +288,8 @@ class SuratJalanService {
       if (filters.is_printed !== undefined && filters.is_printed !== '') {
         params.append('is_printed', filters.is_printed);
       }
+      if (filters.sortBy) params.append('sortBy', filters.sortBy);
+      if (filters.sortOrder) params.append('sortOrder', filters.sortOrder);
 
       const queryString = params.toString();
       const url = queryString
