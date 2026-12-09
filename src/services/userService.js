@@ -80,6 +80,15 @@ class UserService {
     await this.api.post(`/users/${id}/companies`, { companyId });
   }
 
+  async getMyCompanies() {
+    const response = await this.api.get('/users/me/companies');
+    return response.data.data;
+  }
+
+  async setCompanyAccess(id, companyIds) {
+    await this.api.put(`/users/${id}/companies`, { companyIds });
+  }
+
   async createUser(userData) {
     try {
       const response = await this.api.post('/users', userData);

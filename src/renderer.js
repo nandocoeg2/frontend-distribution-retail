@@ -1,3 +1,5 @@
+// Must stay first: patches axios/fetch before any service creates its client.
+import './services/companyAccessGuard';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';

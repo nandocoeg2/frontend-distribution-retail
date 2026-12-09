@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BuildingStorefrontIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
-import { getCompanies } from '../../services/companyService';
+import userService from '../../services/userService';
 import authService from '../../services/authService';
 
 const CompanySwitcher = ({ companyName, onCompanyChange }) => {
@@ -40,20 +40,8 @@ const CompanySwitcher = ({ companyName, onCompanyChange }) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await getCompanies(1, 100);
-      // Handle different response structures
-      let companiesData = [];
-      if (Array.isArray(response)) {
-        companiesData = response;
-      } else if (response.data?.data && Array.isArray(response.data.data)) {
-        // Nested structure: response.data.data
-        companiesData = response.data.data;
-      } else if (response.data && Array.isArray(response.data)) {
-        companiesData = response.data;
-      } else if (response.results && Array.isArray(response.results)) {
-        companiesData = response.results;
-      }
-      setCompanies(companiesData);
+      // Only companies this user has access to
+      setCompanies(await userService.getMyCompanies());
     } catch (err) {
       console.error('Failed to fetch companies:', err);
       setError('Failed to load companies');

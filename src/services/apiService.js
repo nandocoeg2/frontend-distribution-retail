@@ -1,6 +1,7 @@
 import axios from 'axios';
 import toastService from './toastService';
 import authService from './authService';
+import { forceLogout } from './companyAccessGuard';
 
 const API_BASE_URL = `${process.env.BACKEND_BASE_URL}api/v1`;
 
@@ -85,19 +86,7 @@ api.interceptors.response.use(
       // otherwise it is a permission error the caller should handle.
       const isInactiveAccount = status === 403 && /inactive/i.test(JSON.stringify(data || ''));
       if (status === 401 || isInactiveAccount) {
-        authService.clearUserData();
-
-        if (typeof window !== 'undefined') {
-          // Notify the rest of the app that authentication state changed.
-          window.dispatchEvent(new Event('auth:logout'));
-
-          // Use window.location.hash for HashRouter compatibility in Electron
-          if (!window.location.hash.includes('#/login')) {
-            window.location.hash = '#/login';
-          }
-        }
-
-        toastService.error('Session expired. Please login again.');
+        forceLogout('Session expired. Please login again.');
         return Promise.reject(new Error('Unauthorized'));
       }
       errorMessage = data.message || data.error?.message || data.error || `Error ${status}`;
