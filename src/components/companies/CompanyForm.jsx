@@ -52,6 +52,18 @@ const CompanyForm = ({
             onImageChange={onSignatureImageChange}
             onImageRemove={onSignatureImageRemove}
           />
+          <label className="mt-3 block text-sm font-medium text-gray-700">
+            Ukuran tanda tangan surat jalan ({formData.signature_surat_jalan_scale ?? 100}%)
+            <input
+              type="range"
+              name="signature_surat_jalan_scale"
+              min={50}
+              max={300}
+              value={formData.signature_surat_jalan_scale ?? 100}
+              onChange={handleInputChange}
+              className="block w-full"
+            />
+          </label>
         </div>
 
         {/* Signature Invoice Upload Section */}
@@ -62,6 +74,18 @@ const CompanyForm = ({
             onImageChange={onSignatureInvoiceImageChange}
             onImageRemove={onSignatureInvoiceImageRemove}
           />
+          <label className="mt-3 block text-sm font-medium text-gray-700">
+            Ukuran tanda tangan invoice ({formData.signature_invoice_scale ?? 100}%)
+            <input
+              type="range"
+              name="signature_invoice_scale"
+              min={50}
+              max={300}
+              value={formData.signature_invoice_scale ?? 100}
+              onChange={handleInputChange}
+              className="block w-full"
+            />
+          </label>
         </div>
       </div>
 

@@ -16,6 +16,8 @@ import { InfoTable } from '../ui';
 import toastService from '@/services/toastService';
 import CompanyForm from './CompanyForm';
 
+const SCALE_FIELDS = ['invoice_logo_scale', 'signature_surat_jalan_scale', 'signature_invoice_scale'];
+
 const getFormDataFromCompany = (company = {}) => ({
   kode_company: company.kode_company || '',
   kode_company_surat: company.kode_company_surat || '',
@@ -33,6 +35,10 @@ const getFormDataFromCompany = (company = {}) => ({
   id_tku: company.id_tku || '',
   logo: company.logo || null,
   invoice_logo_scale: company.invoice_logo_scale ?? 100,
+
+  signature_surat_jalan_scale: company.signature_surat_jalan_scale ?? 100,
+
+  signature_invoice_scale: company.signature_invoice_scale ?? 100,
   signature_surat_jalan_nama: company.signature_surat_jalan_nama || '',
   signature_surat_jalan_image: company.signature_surat_jalan_image || null,
   signature_invoice_nama: company.signature_invoice_nama || '',
@@ -66,7 +72,7 @@ const CompanyDetailCard = ({ company, onClose, onUpdate, updateCompany }) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'invoice_logo_scale' ? e.target.valueAsNumber : value
+      [name]: SCALE_FIELDS.includes(name) ? e.target.valueAsNumber : value
     }));
   };
 

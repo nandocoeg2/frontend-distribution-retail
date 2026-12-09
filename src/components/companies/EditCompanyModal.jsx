@@ -2,6 +2,8 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 import CompanyForm from '@/components/companies/CompanyForm';
 
+const SCALE_FIELDS = ['invoice_logo_scale', 'signature_surat_jalan_scale', 'signature_invoice_scale'];
+
 const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuthError }) => {
   const [formData, setFormData] = useState({
     kode_company: '',
@@ -19,6 +21,10 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
     id_tku: '',
     logo: null,
     invoice_logo_scale: 100,
+
+    signature_surat_jalan_scale: 100,
+
+    signature_invoice_scale: 100,
     signature_surat_jalan_nama: '',
     signature_surat_jalan_image: null,
     signature_invoice_nama: '',
@@ -43,6 +49,8 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
         id_tku: company.id_tku || '',
         logo: company.logo || null,
         invoice_logo_scale: company.invoice_logo_scale ?? 100,
+        signature_surat_jalan_scale: company.signature_surat_jalan_scale ?? 100,
+        signature_invoice_scale: company.signature_invoice_scale ?? 100,
         signature_surat_jalan_nama: company.signature_surat_jalan_nama || '',
         signature_surat_jalan_image: company.signature_surat_jalan_image || null,
         signature_invoice_nama: company.signature_invoice_nama || '',
@@ -55,7 +63,7 @@ const EditCompanyModal = ({ show, onClose, company, onCompanyUpdated, handleAuth
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'invoice_logo_scale' ? e.target.valueAsNumber : value
+      [name]: SCALE_FIELDS.includes(name) ? e.target.valueAsNumber : value
     }));
   };
 

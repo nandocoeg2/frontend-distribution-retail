@@ -2,6 +2,8 @@ import React from 'react';
 import { useState } from 'react';
 import CompanyForm from '@/components/companies/CompanyForm';
 
+const SCALE_FIELDS = ['invoice_logo_scale', 'signature_surat_jalan_scale', 'signature_invoice_scale'];
+
 const createInitialFormData = () => ({
   kode_company: '',
   kode_company_surat: '',
@@ -19,6 +21,10 @@ const createInitialFormData = () => ({
   id_tku: '',
   logo: null,
   invoice_logo_scale: 100,
+
+  signature_surat_jalan_scale: 100,
+
+  signature_invoice_scale: 100,
   signature_surat_jalan_nama: '',
   signature_surat_jalan_image: null,
   signature_invoice_nama: '',
@@ -32,7 +38,7 @@ const AddCompanyModal = ({ show, onClose, onCompanyAdded, handleAuthError }) => 
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === 'invoice_logo_scale' ? e.target.valueAsNumber : value
+      [name]: SCALE_FIELDS.includes(name) ? e.target.valueAsNumber : value
     }));
   };
 
