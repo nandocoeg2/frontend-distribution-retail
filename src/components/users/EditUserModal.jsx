@@ -6,7 +6,7 @@ import toastService from '@/services/toastService';
 import useRoleManagement from '@/hooks/useRoleManagement';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 
-const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, canManageCompanyAccess = false }) => {
+const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, canManageCompanyAccess: canManageProp = true }) => {
   const { roles } = useRoleManagement();
   const [formData, setFormData] = useState({
     username: '',
@@ -33,7 +33,9 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
     }
   }, [user]);
 
-  // Company access (only loaded for admins / super admins)
+  // Company access: the backend only allows admins / super admins (others get 403 and the checklist is hidden).
+  const [forbidden, setForbidden] = useState(false);
+  const canManageCompanyAccess = canManageProp && !forbidden;
   const [companies, setCompanies] = useState(null);
   const [selectedCompanies, setSelectedCompanies] = useState(() => new Set());
   const [initialCompanies, setInitialCompanies] = useState(() => new Set());
@@ -53,8 +55,12 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
       setSelectedCompanies(ids);
       setInitialCompanies(ids);
     }).catch((err) => {
-      if (!cancelled) {
-        setCompaniesError(err.response?.data?.message || err.message || 'Gagal memuat akses company.');
+      if (cancelled) return;
+      const message = err.response?.data?.message || err.message || '';
+      if (err.response?.status === 403 || /forbidden/i.test(message)) {
+        setForbidden(true); // not an admin: hide the checklist
+      } else {
+        setCompaniesError(message || 'Gagal memuat akses company.');
       }
     }).finally(() => {
       if (!cancelled) setCompaniesLoading(false);

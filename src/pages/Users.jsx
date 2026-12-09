@@ -5,7 +5,6 @@ import UserSearch from '@/components/users/UserSearch';
 import AddUserModal from '@/components/users/AddUserModal';
 import EditUserModal from '@/components/users/EditUserModal';
 import ViewUserModal from '@/components/users/ViewUserModal';
-import authService from '@/services/authService';
 import HeroIcon from '../components/atoms/HeroIcon.jsx';
 import { ConfirmationDialog } from '@/components/ui';
 
@@ -33,8 +32,6 @@ const Users = () => {
   const [showViewModal, setShowViewModal] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [viewingUser, setViewingUser] = useState(null);
-  const roleName = authService.getUserData()?.role?.name?.toLowerCase();
-  const canGrantCompanyAccess = roleName === 'admin' || roleName === 'super admin';
 
   const openAddModal = () => setShowAddModal(true);
   const closeAddModal = () => setShowAddModal(false);
