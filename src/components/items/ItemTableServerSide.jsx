@@ -415,10 +415,15 @@ const ItemTableServerSide = forwardRef(({
         refetch: () => refetch?.(),
         getFilters: () => {
             const state = table.getState();
-            const filters = {};
+            const rawFilters = {};
             state.columnFilters.forEach((filter) => {
-                filters[filter.id] = filter.value;
+                rawFilters[filter.id] = filter.value;
             });
+            // Petakan filter persis seperti query list (range harga/stok/tanggal)
+            const { filters } = getQueryParams({ filters: rawFilters });
+            if (state.globalFilter) {
+                filters.q = state.globalFilter;
+            }
             // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
             if (state.sorting?.length > 0) {
                 filters.sortBy = state.sorting[0].id;

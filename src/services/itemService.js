@@ -350,17 +350,19 @@ export const getAllBulkFiles = async (status = null) => {
  * Export items to Excel
  * @param {string} searchQuery - Optional search query to filter data
  */
-export const exportExcel = async (searchQuery = '', { sortBy, sortOrder } = {}) => {
+export const exportExcel = async (searchQuery = '', extraParams = {}) => {
   const companyId = getCompanyId();
 
   const params = new URLSearchParams();
   if (searchQuery) {
     params.append('q', searchQuery);
   }
-  if (sortBy) {
-    params.append('sortBy', sortBy);
-    params.append('sortOrder', sortOrder === 'asc' ? 'asc' : 'desc');
-  }
+  // Filter kolom + sorting dari tabel (sama dengan parameter list)
+  Object.entries(extraParams).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '' && typeof value !== 'object') {
+      params.append(key, value);
+    }
+  });
   if (companyId) {
     params.append('companyId', companyId);
   }
