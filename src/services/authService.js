@@ -23,6 +23,9 @@ class AuthService {
     if (userData.accessToken) {
       localStorage.setItem('token', userData.accessToken);
     }
+    if (userData.refreshToken) {
+      localStorage.setItem('refreshToken', userData.refreshToken);
+    }
     if (userData.company) {
       localStorage.setItem('company', JSON.stringify(userData.company));
     }
@@ -68,6 +71,39 @@ class AuthService {
     }
   }
 
+  getRefreshToken() {
+    return localStorage.getItem('refreshToken');
+  }
+
+  // Exchange the refresh token for a new access token. Concurrent callers
+  // share one request so a burst of 401s triggers a single refresh.
+  refreshAccessToken() {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      return Promise.reject(new Error('No refresh token'));
+    }
+
+    this.refreshPromise = this.api
+      .post('/auth/refresh', { refreshToken })
+      .then((response) => {
+        const accessToken = response.data?.data?.accessToken;
+        if (!response.data?.success || !accessToken) {
+          throw new Error('Invalid refresh response');
+        }
+        localStorage.setItem('token', accessToken);
+        return accessToken;
+      })
+      .finally(() => {
+        this.refreshPromise = null;
+      });
+
+    return this.refreshPromise;
+  }
+
   // Check if user is authenticated
   isAuthenticated() {
     return !!this.getToken();
@@ -77,6 +113,7 @@ class AuthService {
   clearUserData() {
     localStorage.removeItem('userData');
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('menus');
     localStorage.removeItem('company');
   }

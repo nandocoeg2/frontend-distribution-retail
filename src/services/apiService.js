@@ -61,7 +61,7 @@ api.interceptors.response.use(
     // The individual service calls will handle the specific data structure
     return response.data;
   },
-  (error) => {
+  async (error) => {
     let errorMessage = 'An unexpected error occurred.';
     let errorData = null;
 
@@ -69,7 +69,22 @@ api.interceptors.response.use(
       const { status, data } = error.response;
       errorData = data; // Preserve full error response
 
-      if (status === 401 || status === 403) {
+      // Access token expired or session revoked: renew silently and retry once.
+      const originalRequest = error.config;
+      if (status === 401 && originalRequest && !originalRequest._retried && authService.getRefreshToken()) {
+        originalRequest._retried = true;
+        try {
+          await authService.refreshAccessToken();
+          return api(originalRequest);
+        } catch (refreshError) {
+          // Refresh failed (session truly ended): fall through to logout below.
+        }
+      }
+
+      // 403 is only a logout condition when the account was deactivated;
+      // otherwise it is a permission error the caller should handle.
+      const isInactiveAccount = status === 403 && /inactive/i.test(JSON.stringify(data || ''));
+      if (status === 401 || isInactiveAccount) {
         authService.clearUserData();
 
         if (typeof window !== 'undefined') {
