@@ -1,7 +1,7 @@
 import React from 'react';
 import Autocomplete from '@/components/common/Autocomplete';
 
-const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSubmitting, roles = [], children }) => {
+const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSubmitting, roles = [], children, passwordOptional = false }) => {
   return (
     <form onSubmit={handleSubmit} className='space-y-6'>
       <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
@@ -76,7 +76,7 @@ const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSub
         {/* Password */}
         <div>
           <label htmlFor='password' className='block text-sm font-medium text-gray-700 mb-1'>
-            Password *
+            Password{passwordOptional ? '' : ' *'}
           </label>
           <input
             type='password'
@@ -84,10 +84,11 @@ const UserForm = ({ formData, handleInputChange, handleSubmit, closeModal, isSub
             name='password'
             value={formData.password}
             onChange={handleInputChange}
-            required
+            required={!passwordOptional}
             minLength={6}
             className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-            placeholder='Enter password'
+            placeholder={passwordOptional ? 'Kosongkan jika tidak ingin mengubah password' : 'Enter password'}
+            autoComplete={passwordOptional ? 'new-password' : undefined}
           />
         </div>
 

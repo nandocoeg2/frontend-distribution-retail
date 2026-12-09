@@ -170,6 +170,7 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
             closeModal={onClose} 
             isSubmitting={isSubmitting}
             roles={roles}
+            passwordOptional
           >
             {canManageCompanyAccess && (
               <CompanyAccessChecklist
