@@ -56,7 +56,7 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
       setInitialCompanies(ids);
     }).catch((err) => {
       if (cancelled) return;
-      const message = err.response?.data?.message || err.message || '';
+      const message = err.response?.data?.error?.message || err.response?.data?.message || err.message || '';
       if (err.response?.status === 403 || /forbidden/i.test(message)) {
         setForbidden(true); // not an admin: hide the checklist
       } else {
@@ -122,7 +122,7 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
           setInitialCompanies(new Set(selectedCompanies));
         } catch (accessErr) {
           toastService.error(
-            accessErr.response?.data?.message || 'User tersimpan, tetapi akses company gagal disimpan.'
+            accessErr.response?.data?.error?.message || accessErr.response?.data?.message || 'User tersimpan, tetapi akses company gagal disimpan.'
           );
           return;
         }
@@ -133,7 +133,7 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
       if (handleAuthError && handleAuthError(err)) {
         return;
       }
-      const errorMessage = err.response?.data?.message || 'Failed to update user';
+      const errorMessage = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to update user';
       toastService.error(errorMessage);
     } finally {
       setIsSubmitting(false);

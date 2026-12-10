@@ -42,7 +42,7 @@ const AddUserModal = ({ show, onClose, onUserAdded, handleAuthError }) => {
       if (handleAuthError && handleAuthError(err)) {
         return;
       }
-      const errorMessage = err.response?.data?.message || 'Failed to create user';
+      const errorMessage = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to create user';
       toastService.error(errorMessage);
     } finally {
       setIsSubmitting(false);
