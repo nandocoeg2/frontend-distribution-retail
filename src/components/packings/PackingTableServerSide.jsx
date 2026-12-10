@@ -411,7 +411,17 @@ const PackingTableServerSide = forwardRef(({
   }, [packings, isLoading, isFetching, selectedPackings, setSelectedPackings]);
 
   // Export functionality
-  const handleConfirmExport = async () => {
+  // Kolom preview modal -> field sortBy yang didukung backend
+  const PREVIEW_SORT_FIELD_MAP = {
+    po: 'po_number',
+    customer: 'customer_name',
+    tanggal_packing: 'tanggal_packing',
+    status: 'status',
+  };
+
+  // previewSorting: sorting yang dipilih user di modal preview (opsional).
+  // Dipakai agar file Excel mengikuti urutan yang user lihat di preview.
+  const handleConfirmExport = async (previewSorting) => {
     try {
       setShowExportConfirmation(false);
       setExportLoading(true);
@@ -432,8 +442,13 @@ const PackingTableServerSide = forwardRef(({
         mappedFilters.companyId = companyId;
       }
 
-      // Sertakan sorting tabel agar hasil export Excel berurutan sama dengan di sistem
-      if (sorting?.length > 0) {
+      // Prioritaskan sorting dari modal preview, lalu sorting tabel
+      const previewSort = Array.isArray(previewSorting) ? previewSorting[0] : null;
+      const previewSortBy = previewSort ? PREVIEW_SORT_FIELD_MAP[previewSort.id] : null;
+      if (previewSortBy) {
+        mappedFilters.sortBy = previewSortBy;
+        mappedFilters.sortOrder = previewSort.desc ? 'desc' : 'asc';
+      } else if (sorting?.length > 0) {
         mappedFilters.sortBy = sorting[0].id;
         mappedFilters.sortOrder = sorting[0].desc ? 'desc' : 'asc';
       }

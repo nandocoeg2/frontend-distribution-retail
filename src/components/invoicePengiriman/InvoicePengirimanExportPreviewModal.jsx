@@ -11,6 +11,8 @@ import AutocompleteCheckboxLimitTag from '../common/AutocompleteCheckboxLimitTag
 import DateFilter from '../common/DateFilter';
 import TextColumnFilter from '../common/TextColumnFilter';
 import { dateSortingFn } from '../../utils/formatUtils';
+import toastService from '../../services/toastService';
+import { exportPreviewRowsToExcel, exportTimestamp } from '../../utils/exportPreviewExcel';
 
 const columnHelper = createColumnHelper();
 
@@ -71,6 +73,29 @@ const getMatchingInvoiceRowsExcluding = (rows, columnFilters, excludeFilterId) =
     return true;
   });
 };
+
+// Kolom file Excel (urutan = urutan kolom di preview)
+const EXPORT_COLUMNS = [
+  { key: 'no_invoice', header: 'NO INVOICE' },
+  { key: 'po', header: 'PO' },
+  { key: 'customer', header: 'CUSTOMER' },
+  { key: 'tanggal_invoice', header: 'TANGGAL INVOICE', type: 'date' },
+  { key: 'top', header: 'TOP' },
+  { key: 'status', header: 'STATUS' },
+  { key: 'plu', header: 'PLU' },
+  { key: 'nama_barang', header: 'NAMA BARANG' },
+  { key: 'quantity', header: 'TOTAL QTY (PCS)', type: 'number' },
+  { key: 'harga', header: 'HARGA (PCS)', type: 'number' },
+  { key: 'potongan_a', header: 'POT A (%)', type: 'number' },
+  { key: 'harga_after_potongan_a', header: 'HARGA SETELAH POT A', type: 'number' },
+  { key: 'potongan_b', header: 'POT B (%)', type: 'number' },
+  { key: 'harga_after_potongan_b', header: 'HARGA SETELAH POT B', type: 'number' },
+  { key: 'total', header: 'TOTAL HARGA', type: 'number' },
+  { key: 'sub_total', header: 'SUB TOTAL', type: 'number' },
+  { key: 'total_discount', header: 'TOTAL DISKON', type: 'number' },
+  { key: 'ppn_percentage', header: 'PPN (%)', type: 'number' },
+  { key: 'grand_total', header: 'GRAND TOTAL', type: 'number' },
+];
 
 const InvoicePengirimanExportPreviewModal = ({
   isOpen,
@@ -665,6 +690,22 @@ const InvoicePengirimanExportPreviewModal = ({
     getSortedRowModel: getSortedRowModel(),
   });
 
+  // Export persis baris yang tampil di preview (sudah ter-filter & ter-sort)
+  const handleExportPreview = () => {
+    const rows = table.getRowModel().rows.map((r) => r.original);
+    if (rows.length === 0) {
+      toastService.error('Tidak ada data untuk diexport');
+      return;
+    }
+    exportPreviewRowsToExcel({
+      columns: EXPORT_COLUMNS,
+      rows,
+      fileName: `Invoice_Pengiriman_${exportTimestamp()}.xlsx`,
+      sheetName: 'Invoice Pengiriman',
+    });
+    toastService.success('Data berhasil diexport ke Excel');
+  };
+
   if (!isOpen) return null;
 
   const filteredCount = table.getFilteredRowModel().rows.length;
@@ -776,7 +817,7 @@ const InvoicePengirimanExportPreviewModal = ({
                 {onExport && (
                   <button
                     type="button"
-                    onClick={onExport}
+                    onClick={handleExportPreview}
                     disabled={formattedData.length === 0}
                     className="px-4 py-2 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm inline-flex items-center gap-1.5"
                   >

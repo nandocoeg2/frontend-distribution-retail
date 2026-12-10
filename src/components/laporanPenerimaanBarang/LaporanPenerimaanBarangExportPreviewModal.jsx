@@ -12,6 +12,8 @@ import DateFilter from '../common/DateFilter';
 import TextColumnFilter from '../common/TextColumnFilter';
 import { formatCurrency, formatNumber, dateSortingFn } from '../../utils/formatUtils';
 import HeroIcon from '../atoms/HeroIcon.jsx';
+import toastService from '../../services/toastService';
+import { exportPreviewRowsToExcel, exportTimestamp } from '../../utils/exportPreviewExcel';
 
 const columnHelper = createColumnHelper();
 
@@ -64,6 +66,24 @@ const getMatchingLpbRowsExcluding = (rows, columnFilters, excludeFilterId) => {
     return true;
   });
 };
+
+// Kolom file Excel (urutan = urutan kolom di preview)
+const EXPORT_COLUMNS = [
+  { key: 'no_lpb', header: 'NO LPB' },
+  { key: 'po', header: 'PO' },
+  { key: 'customer', header: 'CUSTOMER' },
+  { key: 'tanggal', header: 'TANGGAL', type: 'date' },
+  { key: 'top', header: 'TOP' },
+  { key: 'status', header: 'STATUS' },
+  { key: 'plu', header: 'PLU' },
+  { key: 'nama_barang', header: 'NAMA BARANG' },
+  { key: 'qty_dikirim', header: 'TOTAL QTY DI KIRIM (PCS)', type: 'number' },
+  { key: 'qty_diterima', header: 'TOTAL QTY DITERIMA (PCS)', type: 'number' },
+  { key: 'selisih_qty', header: 'SELISIH (PCS)', type: 'number' },
+  { key: 'total_harga_dikirim', header: 'TOTAL HARGA DIKIRIM (RP)', type: 'number' },
+  { key: 'total_harga_diterima', header: 'TOTAL HARGA DITERIMA (RP)', type: 'number' },
+  { key: 'selisih_harga', header: 'SELISIH (RP)', type: 'number' },
+];
 
 const LaporanPenerimaanBarangExportPreviewModal = ({
   isOpen,
@@ -529,6 +549,22 @@ const LaporanPenerimaanBarangExportPreviewModal = ({
     getSortedRowModel: getSortedRowModel(),
   });
 
+  // Export persis baris yang tampil di preview (sudah ter-filter & ter-sort)
+  const handleExportPreview = () => {
+    const rows = table.getRowModel().rows.map((r) => r.original);
+    if (rows.length === 0) {
+      toastService.error('Tidak ada data untuk diexport');
+      return;
+    }
+    exportPreviewRowsToExcel({
+      columns: EXPORT_COLUMNS,
+      rows,
+      fileName: `Laporan_Penerimaan_Barang_${exportTimestamp()}.xlsx`,
+      sheetName: 'LPB',
+    });
+    toastService.success('Data berhasil diexport ke Excel');
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -601,7 +637,7 @@ const LaporanPenerimaanBarangExportPreviewModal = ({
               Tutup
             </button>
             <button
-              onClick={onExport}
+              onClick={handleExportPreview}
               disabled={isExporting || formattedData.length === 0}
               className="inline-flex items-center px-4 py-2 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
             >
