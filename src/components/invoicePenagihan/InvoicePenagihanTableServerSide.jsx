@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useImperativeHandle, forwardRef, useCallback } from 'react';
+import React, { useMemo, useImperativeHandle, forwardRef, useCallback } from 'react';
 import { createColumnHelper, useReactTable } from '@tanstack/react-table';
 import { PencilIcon, TrashIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { StatusBadge } from '../ui/Badge';
@@ -7,11 +7,14 @@ import { formatCurrency, formatDate } from '../../utils/formatUtils';
 import { useServerSideTable } from '../../hooks/useServerSideTable';
 import { DataTable, DataTablePagination, TableFooterCell } from '../table';
 import AutocompleteCheckboxLimitTag from '../common/AutocompleteCheckboxLimitTag';
-import groupCustomerService from '../../services/groupCustomerService';
 import authService from '../../services/authService';
 import DateFilter from '../common/DateFilter';
-import TextColumnFilter from '../common/TextColumnFilter';
-import RangeColumnFilter from '../common/RangeColumnFilter';
+import {
+  DROPDOWN_FILTER_IDS,
+  buildInvoiceFilterOptions,
+  filterInvoiceRows,
+  toExportFilters,
+} from '../../utils/invoicePenagihanFilters';
 
 const columnHelper = createColumnHelper();
 
@@ -45,14 +48,24 @@ const resolveStatusVariant = (status) => {
   return 'default';
 };
 
-const STATUS_OPTIONS = [
-  { id: 'PENDING INVOICE PENAGIHAN', name: 'Pending' },
-  { id: 'PROCESSING INVOICE PENAGIHAN', name: 'Processing' },
-  { id: 'PAID INVOICE PENAGIHAN', name: 'Paid' },
-  { id: 'OVERDUE INVOICE PENAGIHAN', name: 'Overdue' },
-  { id: 'COMPLETED INVOICE PENAGIHAN', name: 'Completed' },
-  { id: 'CANCELLED INVOICE PENAGIHAN', name: 'Cancelled' },
-];
+const renderDropdownHeader = (title) => ({ column, table }) => (
+  <div className="space-y-0.5" onClick={(e) => e.stopPropagation()}>
+    <div className="font-medium text-xs">{title}</div>
+    <AutocompleteCheckboxLimitTag
+      options={table.options.meta.filterOptions[column.id]}
+      value={Array.isArray(column.getFilterValue()) ? column.getFilterValue() : []}
+      onChange={(e) => column.setFilterValue(e.target.value)}
+      placeholder="All"
+      displayKey="name"
+      valueKey="id"
+      limitTags={1}
+      size="small"
+      fetchOnClose
+      showSelectAll
+      sx={{ minWidth: '100px' }}
+    />
+  </div>
+);
 
 // Helper function to check if cancel is allowed
 const isCancelAllowed = (invoice) => {
@@ -88,21 +101,6 @@ const InvoicePenagihanTableServerSide = forwardRef(({
   onRowClick,
 }, ref) => {
   const companyId = authService.getCompanyData()?.id;
-  const [groupCustomers, setGroupCustomers] = useState([]);
-
-  useEffect(() => {
-    const fetchGroupCustomers = async () => {
-      try {
-        const response = await groupCustomerService.getAllGroupCustomers(1, 100, companyId);
-        const data = response?.data?.data || response?.data || [];
-        setGroupCustomers(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error('Failed to fetch group customers:', error);
-      }
-    };
-    fetchGroupCustomers();
-  }, [companyId]);
-
   const getQueryParams = useMemo(
     () => ({ filters, ...rest }) => {
       const mappedFilters = { ...filters };
@@ -114,30 +112,8 @@ const InvoicePenagihanTableServerSide = forwardRef(({
         delete mappedFilters.tanggal;
       }
 
-      // Handle grand total range
-      if (mappedFilters.grand_total) {
-        if (mappedFilters.grand_total.min) mappedFilters.grand_total_min = mappedFilters.grand_total.min;
-        if (mappedFilters.grand_total.max) mappedFilters.grand_total_max = mappedFilters.grand_total.max;
-        delete mappedFilters.grand_total;
-      }
-
-      // Handle status codes array
-      if (mappedFilters.status_codes) {
-        if (Array.isArray(mappedFilters.status_codes) && mappedFilters.status_codes.length > 0) {
-          // keep as status_codes
-        } else {
-          delete mappedFilters.status_codes;
-        }
-      }
-
-      // Handle group customers array
-      if (mappedFilters.group_customers) {
-        if (Array.isArray(mappedFilters.group_customers) && mappedFilters.group_customers.length > 0) {
-          // keep
-        } else {
-          delete mappedFilters.group_customers;
-        }
-      }
+      // Filter checklist disaring di sisi klien, jangan dikirim ke backend
+      DROPDOWN_FILTER_IDS.forEach((id) => delete mappedFilters[id]);
 
       return {
         ...rest,
@@ -188,32 +164,18 @@ const InvoicePenagihanTableServerSide = forwardRef(({
     storageKey: 'invoice-penagihan',
   });
 
-  const statusOptions = useMemo(() => {
-    const map = new Map();
-    (invoices || []).forEach((item) => {
-      const code = item.status?.status_code;
-      const name = item.status?.status_name || code;
-      if (code && !map.has(code)) {
-        map.set(code, { id: code, name: name });
-      }
-    });
+  const rows = useMemo(
+    () => filterInvoiceRows(invoices, columnFilters),
+    [invoices, columnFilters]
+  );
 
-    const activeFilter = columnFilters.find((f) => f.id === 'status_codes');
-    const selectedValues = Array.isArray(activeFilter?.value) ? activeFilter.value : [];
-    selectedValues.forEach((val) => {
-      if (val && !map.has(val)) {
-        const fallback = STATUS_OPTIONS.find((s) => s.id === val);
-        map.set(val, { id: val, name: fallback?.name || val });
-      }
-    });
-
-    return Array.from(map.values()).sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-  }, [invoices, columnFilters]);
+  const filterOptions = useMemo(
+    () => buildInvoiceFilterOptions(invoices, columnFilters),
+    [invoices, columnFilters]
+  );
 
   const handleSelectAllInternalToggle = useCallback(() => {
-    const currentPageInvoiceIds = invoices.map((inv) => inv.id).filter(Boolean);
+    const currentPageInvoiceIds = rows.map((inv) => inv.id).filter(Boolean);
 
     const allCurrentPageSelected = currentPageInvoiceIds.every((id) =>
       selectedInvoices.includes(id)
@@ -232,36 +194,18 @@ const InvoicePenagihanTableServerSide = forwardRef(({
         }
       });
     }
-  }, [invoices, selectedInvoices, onSelectionChange]);
+  }, [rows, selectedInvoices, onSelectionChange]);
 
   // Expose getFilters method to parent via ref
   useImperativeHandle(ref, () => ({
     getFilters: () => {
       // Get current column filters from table state
       const columnFilters = tableOptions?.state?.columnFilters || [];
-      const filters = {};
+      const filters = toExportFilters(columnFilters);
 
-      columnFilters.forEach(({ id, value }) => {
-        if (value !== undefined && value !== null && value !== '') {
-          // Handle special filter formats
-          if (id === 'no_invoice_penagihan' && typeof value === 'object') {
-            if (value.start) filters.no_invoice_penagihan_start = value.start;
-            if (value.end) filters.no_invoice_penagihan_end = value.end;
-          } else if (id === 'tanggal' && typeof value === 'object') {
-            if (value.from) filters.tanggal_start = value.from;
-            if (value.to) filters.tanggal_end = value.to;
-          } else if (id === 'grand_total' && typeof value === 'object') {
-            if (value.min) filters.grand_total_min = value.min;
-            if (value.max) filters.grand_total_max = value.max;
-          } else if (id === 'status_codes' && Array.isArray(value) && value.length > 0) {
-            filters.status_codes = value;
-          } else if (id === 'group_customers' && Array.isArray(value) && value.length > 0) {
-            filters.group_customers = value;
-          } else {
-            filters[id] = value;
-          }
-        }
-      });
+      const tanggal = columnFilters.find((f) => f.id === 'tanggal')?.value;
+      if (tanggal?.from) filters.tanggal_start = tanggal.from;
+      if (tanggal?.to) filters.tanggal_end = tanggal.to;
 
       if (companyId) {
         filters.companyId = companyId;
@@ -283,11 +227,11 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       columnHelper.display({
         id: 'select',
         size: 40,
-        header: () => {
-          const currentPageInvoiceIds = invoices.map((inv) => inv.id).filter(Boolean);
+        header: ({ table }) => {
+          const { selectedInvoices, onToggleAll } = table.options.meta;
+          const currentPageInvoiceIds = table.options.data.map((inv) => inv.id).filter(Boolean);
 
           const isAllSelected =
-            invoices.length > 0 &&
             currentPageInvoiceIds.length > 0 &&
             currentPageInvoiceIds.every((id) => selectedInvoices.includes(id));
 
@@ -300,17 +244,17 @@ const InvoicePenagihanTableServerSide = forwardRef(({
               type="checkbox"
               checked={isAllSelected}
               ref={(input) => { if (input) input.indeterminate = isIndeterminate; }}
-              onChange={handleSelectAllInternalToggle}
+              onChange={onToggleAll}
               onClick={(e) => e.stopPropagation()}
               className="h-3.5 w-3.5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
             />
           );
         },
-        cell: ({ row }) => (
+        cell: ({ row, table }) => (
           <input
             type="checkbox"
-            checked={selectedInvoices.includes(row.original.id)}
-            onChange={(e) => onSelectionChange?.(row.original.id, e.target.checked)}
+            checked={table.options.meta.selectedInvoices.includes(row.original.id)}
+            onChange={(e) => table.options.meta.onSelectionChange?.(row.original.id, e.target.checked)}
             onClick={(e) => e.stopPropagation()}
             className="h-3.5 w-3.5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
           />
@@ -350,26 +294,26 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       }),
       columnHelper.accessor('no_invoice_penagihan', {
         id: 'no_invoice_penagihan',
-        header: ({ column }) => (
-          <div className="space-y-1">
-            <div className="font-medium text-xs">No Invoice</div>
-            <TextColumnFilter column={column} placeholder="Filter..." />
-          </div>
-        ),
+        header: renderDropdownHeader('No Invoice'),
         cell: (info) => (
           <div className="text-xs font-medium text-gray-900">
             {info.getValue() || '-'}
           </div>
         ),
       }),
-      columnHelper.accessor('purchaseOrder.customer.namaCustomer', {
-        id: 'kepada',
-        header: ({ column }) => (
-          <div className="space-y-1">
-            <div className="font-medium text-xs">Customer</div>
-            <TextColumnFilter column={column} placeholder="Filter..." />
+      columnHelper.accessor((row) => row.purchaseOrder?.po_number, {
+        id: 'no_po',
+        header: renderDropdownHeader('No PO'),
+        cell: (info) => (
+          <div className="text-xs text-gray-900">
+            {info.getValue() || '-'}
           </div>
         ),
+        enableSorting: false,
+      }),
+      columnHelper.accessor('purchaseOrder.customer.namaCustomer', {
+        id: 'kepada',
+        header: renderDropdownHeader('Customer'),
         cell: (info) => {
           const customer = info.row.original?.purchaseOrder?.customer;
           const customerName = customer?.namaCustomer || '-';
@@ -387,12 +331,7 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       }),
       columnHelper.accessor('grand_total', {
         id: 'grand_total',
-        header: ({ column }) => (
-          <div className="space-y-0.5">
-            <div className="font-medium text-xs">Total</div>
-            <RangeColumnFilter column={column} setPage={setPage} />
-          </div>
-        ),
+        header: renderDropdownHeader('Total'),
         cell: (info) => (
           <div className="text-xs text-gray-900">
             {formatCurrency(info.getValue())}
@@ -403,23 +342,7 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       }),
       columnHelper.accessor((row) => row.status?.status_name || row.status?.status_code, {
         id: 'status_codes',
-        header: ({ column }) => (
-          <div className="space-y-0.5 max-w-[120px]" onClick={(e) => e.stopPropagation()}>
-            <div className="font-medium text-xs">Status</div>
-            <AutocompleteCheckboxLimitTag
-              options={statusOptions}
-              value={column.getFilterValue() ?? []}
-              onChange={(e) => { column.setFilterValue(e.target.value); setPage(1); }}
-              placeholder="All"
-              displayKey="name"
-              valueKey="id"
-              limitTags={1}
-              size="small"
-              fetchOnClose
-              sx={{ minWidth: '100px' }}
-            />
-          </div>
-        ),
+        header: renderDropdownHeader('Status'),
         cell: (info) => (
           <StatusBadge
             status={info.getValue() || 'Unknown'}
@@ -431,12 +354,7 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       }),
       columnHelper.display({
         id: 'kwitansi',
-        header: ({ column }) => (
-          <div className="space-y-1">
-            <div className="font-medium text-xs">Kwitansi</div>
-            <TextColumnFilter column={column} placeholder="Filter..." />
-          </div>
-        ),
+        header: renderDropdownHeader('Kwitansi'),
         cell: ({ row }) => {
           const invoice = row.original;
           const hasKwitansi = Boolean(invoice?.kwitansiId || invoice?.kwitansi?.id);
@@ -459,12 +377,7 @@ const InvoicePenagihanTableServerSide = forwardRef(({
       }),
       columnHelper.display({
         id: 'fakturPajak',
-        header: ({ column }) => (
-          <div className="space-y-1">
-            <div className="font-medium text-xs">Faktur Pajak</div>
-            <TextColumnFilter column={column} placeholder="Filter..." />
-          </div>
-        ),
+        header: renderDropdownHeader('Faktur Pajak'),
         cell: ({ row }) => {
           const invoice = row.original;
           const hasFaktur = Boolean(invoice?.fakturPajakId || invoice?.fakturPajak?.id);
@@ -486,31 +399,27 @@ const InvoicePenagihanTableServerSide = forwardRef(({
         enableSorting: false,
       }),
     ],
-    [
-      invoices,
-      selectedInvoices,
-      onSelectionChange,
-      setPage,
-      statusOptions,
-      groupCustomers,
-    ]
+    [setPage]
   );
 
   const table = useReactTable({
     ...tableOptions,
+    data: rows,
     columns,
+    meta: {
+      filterOptions,
+      selectedInvoices,
+      onSelectionChange,
+      onToggleAll: handleSelectAllInternalToggle,
+    },
   });
 
   const loading = isLoading || isFetching;
 
   // Calculate accumulated grand total
   const totalGrandTotal = useMemo(() => {
-    if (!invoices || invoices.length === 0) return 0;
-    return invoices.reduce((sum, invoice) => {
-      const grandTotal = parseFloat(invoice.grand_total) || 0;
-      return sum + grandTotal;
-    }, 0);
-  }, [invoices]);
+    return rows.reduce((sum, invoice) => sum + (parseFloat(invoice.grand_total) || 0), 0);
+  }, [rows]);
 
   return (
     <div className="space-y-4">
