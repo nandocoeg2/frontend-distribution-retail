@@ -242,6 +242,14 @@ const InvoicePengirimanTableServerSide = ({
           delete mappedFilters.tanggal;
         }
 
+        // Handle Tgl Exp PO date range filter
+        if (mappedFilters.tanggal_expired) {
+          const { from, to } = mappedFilters.tanggal_expired;
+          if (from) mappedFilters.delivery_date_start = from;
+          if (to) mappedFilters.delivery_date_end = to;
+          delete mappedFilters.tanggal_expired;
+        }
+
         return {
           ...rest,
           filters: mappedFilters,
@@ -476,6 +484,41 @@ const InvoicePengirimanTableServerSide = ({
             {info.getValue() || "-"}
           </div>
         ),
+      }),
+      columnHelper.accessor("purchaseOrder.delivery_date", {
+        id: "tanggal_expired",
+        header: ({ column }) => {
+          const filterValue = column.getFilterValue() || { from: "", to: "" };
+          return (
+            <div className="space-y-0.5">
+              <div className="font-medium text-xs">Tgl Exp PO</div>
+              <div className="flex flex-col gap-0.5">
+                <DateFilter
+                  value={filterValue.from ?? ""}
+                  onChange={(val) => {
+                    column.setFilterValue({ ...filterValue, from: val });
+                    setPage(1);
+                  }}
+                  placeholder="Dari"
+                />
+                <DateFilter
+                  value={filterValue.to ?? ""}
+                  onChange={(val) => {
+                    column.setFilterValue({ ...filterValue, to: val });
+                    setPage(1);
+                  }}
+                  placeholder="Sampai"
+                />
+              </div>
+            </div>
+          );
+        },
+        cell: (info) => (
+          <span className="text-xs text-gray-600">
+            {info.getValue() ? formatDate(info.getValue()) : "-"}
+          </span>
+        ),
+        enableSorting: false,
       }),
       columnHelper.accessor(
         (row) => row.purchaseOrder?.laporanPenerimaanBarang?.no_lpb,

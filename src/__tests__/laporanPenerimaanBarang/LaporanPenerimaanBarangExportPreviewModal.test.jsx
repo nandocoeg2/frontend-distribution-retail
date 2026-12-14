@@ -2,6 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import LaporanPenerimaanBarangExportPreviewModal from '../../components/laporanPenerimaanBarang/LaporanPenerimaanBarangExportPreviewModal';
+import { exportPreviewRowsToExcel } from '../../utils/exportPreviewExcel';
+
+vi.mock('../../utils/exportPreviewExcel', () => ({
+  exportPreviewRowsToExcel: vi.fn(),
+  exportTimestamp: () => '20260101_000000',
+}));
 
 describe('LaporanPenerimaanBarangExportPreviewModal', () => {
   const mockPreviewData = {
@@ -59,21 +65,24 @@ describe('LaporanPenerimaanBarangExportPreviewModal', () => {
     expect(screen.getByText('Produk Alpha')).toBeDefined();
   });
 
-  it('calls onExport when Export Excel button is clicked in modal', () => {
-    const handleExport = vi.fn();
+  it('exports the previewed rows when Export Excel button is clicked in modal', () => {
     render(
       <LaporanPenerimaanBarangExportPreviewModal
         isOpen={true}
         onClose={vi.fn()}
         previewData={mockPreviewData}
         previewLoading={false}
-        onExport={handleExport}
+        onExport={vi.fn()}
       />
     );
 
     const exportBtn = screen.getByRole('button', { name: /Export Excel/i });
     fireEvent.click(exportBtn);
 
-    expect(handleExport).toHaveBeenCalled();
+    expect(exportPreviewRowsToExcel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [expect.objectContaining({ no_lpb: 'LPB-001', po: 'PO-001' })],
+      })
+    );
   });
 });

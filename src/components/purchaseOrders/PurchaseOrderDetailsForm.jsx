@@ -221,7 +221,7 @@ const PurchaseOrderDetailsForm = ({ details, onDetailsChange, onRemoveDetail, on
 
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-0.5">Per Carton</label>
-                  <input type="number" value={detail.qty_per_carton} readOnly className="w-full px-2 py-1 text-xs border border-gray-300 rounded bg-gray-100 text-gray-600" />
+                  <input type="number" aria-label="Per Carton" value={detail.qty_per_carton} onChange={(e) => handleDetailChange(index, 'qty_per_carton', e.target.value === '' ? '' : parseInt(e.target.value, 10) || 0)} min="1" step="1" className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-blue-500" />
                 </div>
 
                 <div className="col-span-2 md:col-span-3 lg:col-span-4">

@@ -2,6 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import TandaTerimaFakturExportPreviewModal from '../../components/tandaTerimaFaktur/TandaTerimaFakturExportPreviewModal';
+import { exportPreviewRowsToExcel } from '../../utils/exportPreviewExcel';
+
+vi.mock('../../utils/exportPreviewExcel', () => ({
+  exportPreviewRowsToExcel: vi.fn(),
+  exportTimestamp: () => '20260101_000000',
+}));
 
 describe('TandaTerimaFakturExportPreviewModal', () => {
   const sampleData = {
@@ -59,21 +65,24 @@ describe('TandaTerimaFakturExportPreviewModal', () => {
     expect(screen.getByText('Download Excel')).toBeDefined();
   });
 
-  it('calls onExport when Download Excel button is clicked', () => {
-    const handleExport = vi.fn();
+  it('exports the previewed rows when Download Excel button is clicked', () => {
     render(
       <TandaTerimaFakturExportPreviewModal
         isOpen={true}
         onClose={vi.fn()}
         previewData={sampleData}
         previewLoading={false}
-        onExport={handleExport}
+        onExport={vi.fn()}
       />
     );
 
     const downloadBtn = screen.getByRole('button', { name: /Download Excel/i });
     fireEvent.click(downloadBtn);
-    expect(handleExport).toHaveBeenCalled();
+    expect(exportPreviewRowsToExcel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [expect.objectContaining({ invoice_no: 'INV-2026-001' })],
+      })
+    );
   });
 
   it('shows loading state when previewLoading is true', () => {

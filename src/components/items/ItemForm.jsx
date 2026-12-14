@@ -28,6 +28,8 @@ const DEFAULT_FORM_STATE = {
   karton_lebar: '',
   karton_tinggi: '',
   stok_quantity: '0',
+  stok_awal: '',
+  tanggal_stok_awal: '',
   min_stok: '0',
   qty_per_carton: '0',
   stockAdjustment: '',
@@ -104,6 +106,15 @@ const getStockValue = (source, field) => {
   }
 
   return '0';
+};
+
+// Stok awal is optional, so a missing value stays empty instead of becoming 0
+const getOpeningStock = (source) => {
+  const stock = itemStockSources.map((key) => source?.[key]).find(Boolean);
+  return {
+    stok_awal: stock?.stok_awal != null ? String(stock.stok_awal) : '',
+    tanggal_stok_awal: stock?.tanggal_stok_awal ? String(stock.tanggal_stok_awal).slice(0, 10) : '',
+  };
 };
 
 const getPriceValue = (source, field) => {
@@ -291,6 +302,7 @@ const ItemForm = ({ onSubmit, onClose, initialData = EMPTY_INITIAL_DATA, loading
       karton_lebar: getCartonDimensionValue(memoizedInitialData, 'lebar'),
       karton_tinggi: getCartonDimensionValue(memoizedInitialData, 'tinggi'),
       stok_quantity: getStockValue(memoizedInitialData, 'stok_quantity'),
+      ...getOpeningStock(memoizedInitialData),
       min_stok: getStockValue(memoizedInitialData, 'min_stok'),
       qty_per_carton: getStockValue(memoizedInitialData, 'qty_per_carton'),
       stockAdjustment: getStockValue(memoizedInitialData, 'stockAdjustment') === '0' ? '' : getStockValue(memoizedInitialData, 'stockAdjustment'),
@@ -357,6 +369,8 @@ const ItemForm = ({ onSubmit, onClose, initialData = EMPTY_INITIAL_DATA, loading
     setSupplierPrices((prev) => prev.map((row, i) => i === index ? { ...row, supplierId: value, supplierName: selected?.label || '' } : row));
   };
 
+  const hasOpeningStock = formData.stok_awal !== '' && formData.tanggal_stok_awal !== '';
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const dataToSubmit = {
@@ -390,6 +404,14 @@ const ItemForm = ({ onSubmit, onClose, initialData = EMPTY_INITIAL_DATA, loading
       qty_per_carton: parseInteger(formData.qty_per_carton),
       stockAdjustment: formData.stockAdjustment !== '' ? parseInteger(formData.stockAdjustment) : null,
     };
+
+    // Sent when filled, or as null to clear a stored value. Otherwise left out.
+    const storedOpening = getOpeningStock(memoizedInitialData);
+    const hasOpeningInput = formData.stok_awal !== '' || formData.tanggal_stok_awal !== '';
+    if (hasOpeningInput || storedOpening.stok_awal !== '') {
+      dataToSubmit.itemStock.stok_awal = formData.stok_awal !== '' ? parseInteger(formData.stok_awal) : null;
+      dataToSubmit.itemStock.tanggal_stok_awal = formData.tanggal_stok_awal || null;
+    }
 
     const dimensiKartonPayload = {
       berat: parseDecimal(formData.karton_berat),
@@ -666,11 +688,37 @@ const ItemForm = ({ onSubmit, onClose, initialData = EMPTY_INITIAL_DATA, loading
         title="Stok"
       >
         <FormField
+          label="Stok Awal (pcs)"
+          name="stok_awal"
+          type="number"
+          value={formData.stok_awal}
+          onChange={handleChange}
+          required={formData.tanggal_stok_awal !== ''}
+          min={0}
+          step={1}
+          inputMode="numeric"
+          helperText="Stok sebelum transaksi pada tanggal stok awal"
+        />
+        <FormField
+          label="Tanggal Stok Awal"
+          name="tanggal_stok_awal"
+          type="date"
+          value={formData.tanggal_stok_awal}
+          onChange={handleChange}
+          required={formData.stok_awal !== ''}
+        />
+        <FormField
           label="Stok Quantity (pcs)"
           name="stok_quantity"
           type="number"
           value={formData.stok_quantity}
           onChange={handleChange}
+          disabled={hasOpeningStock}
+          helperText={
+            hasOpeningStock
+              ? 'Stok saat ini, dihitung otomatis dari Stok Awal dan transaksi'
+              : ''
+          }
           min={0}
           step={1}
           inputMode="numeric"

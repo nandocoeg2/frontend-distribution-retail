@@ -146,6 +146,11 @@ const InvoicePengirimanPage = () => {
         if (value.from) params.tanggal_start = value.from;
         if (value.to) params.tanggal_end = value.to;
       }
+      // Handle Tgl Exp PO date range filter
+      else if (id === 'tanggal_expired' && typeof value === 'object' && (value.from || value.to)) {
+        if (value.from) params.delivery_date_start = value.from;
+        if (value.to) params.delivery_date_end = value.to;
+      }
       // Handle print date range filters
       else if (id === 'print_date' && typeof value === 'object' && (value.from || value.to)) {
         if (value.from) params.print_date_start = value.from;

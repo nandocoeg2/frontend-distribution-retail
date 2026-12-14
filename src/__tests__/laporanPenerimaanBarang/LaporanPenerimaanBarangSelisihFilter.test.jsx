@@ -45,7 +45,7 @@ vi.mock('../../services/customerService', () => ({
 vi.mock('../../services/authService', () => ({
   default: { getCompanyData: () => ({ id: 'comp1' }) },
 }));
-vi.mock('./AssignPurchaseOrderModal', () => ({ default: () => null }));
+vi.mock('../../components/laporanPenerimaanBarang/AssignPurchaseOrderModal', () => ({ default: () => null }));
 
 import LaporanPenerimaanBarangTableServerSide from '../../components/laporanPenerimaanBarang/LaporanPenerimaanBarangTableServerSide';
 

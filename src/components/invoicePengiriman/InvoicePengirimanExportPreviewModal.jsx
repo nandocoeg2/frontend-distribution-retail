@@ -39,6 +39,10 @@ const matchesInvoicePengirimanFilter = (row, filterId, filterValue) => {
     return filterValue.includes(row[filterId]);
   }
 
+  if (filterId === 'tanggal_exp_po') {
+    return row[filterId] === new Date(filterValue).toLocaleDateString('id-ID');
+  }
+
   if (filterId === 'tanggal_invoice') {
     const cellValue = String(row[filterId] || '');
     if (cellValue.includes(filterValue)) return true;
@@ -78,6 +82,7 @@ const getMatchingInvoiceRowsExcluding = (rows, columnFilters, excludeFilterId) =
 const EXPORT_COLUMNS = [
   { key: 'no_invoice', header: 'NO INVOICE' },
   { key: 'po', header: 'PO' },
+  { key: 'tanggal_exp_po', header: 'TGL EXP PO', type: 'date' },
   { key: 'customer', header: 'CUSTOMER' },
   { key: 'tanggal_invoice', header: 'TANGGAL INVOICE', type: 'date' },
   { key: 'top', header: 'TOP' },
@@ -119,6 +124,7 @@ const InvoicePengirimanExportPreviewModal = ({
     return previewData.data.map((row) => ({
       no_invoice: row.no_invoice || '',
       po: row.po || '',
+      tanggal_exp_po: row.tanggal_exp_po || '',
       customer: row.customer || '',
       tanggal_invoice: row.tanggal_invoice || '',
       top: row.top ? String(row.top) : '',
@@ -227,6 +233,27 @@ const InvoicePengirimanExportPreviewModal = ({
           const val = row.getValue(columnId);
           return filterValue.includes(val);
         },
+      }),
+      columnHelper.accessor('tanggal_exp_po', {
+        id: 'tanggal_exp_po',
+        sortingFn: dateSortingFn,
+        header: ({ column }) => (
+          <div className="space-y-0.5" onClick={(e) => e.stopPropagation()}>
+            <div className="font-medium text-xs">Tgl Exp PO</div>
+            <DateFilter
+              value={column.getFilterValue() ?? ''}
+              onChange={(val) => column.setFilterValue(val)}
+              placeholder="Filter Tanggal..."
+            />
+          </div>
+        ),
+        cell: (info) => (
+          <span className="text-gray-600 whitespace-nowrap">
+            {info.getValue() || '-'}
+          </span>
+        ),
+        filterFn: (row, columnId, filterValue) =>
+          matchesInvoicePengirimanFilter(row.original, columnId, filterValue),
       }),
       columnHelper.accessor('customer', {
         id: 'customer',

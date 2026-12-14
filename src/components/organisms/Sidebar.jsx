@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { getActiveCompanyName } from '../../utils/companyUtils';
 import CompanySwitcher from './CompanySwitcher.jsx';
 import authService from '../../services/authService';
+import { switchCompany } from '../../services/switchCompany';
+import toastService from '../../services/toastService';
 import {
   ArchiveBoxIcon,
   BanknotesIcon,
@@ -40,12 +42,15 @@ const Sidebar = ({ isCollapsed, setIsCollapsed, menus = [], onLogout }) => {
   const [companyName, setCompanyName] = useState(() => getActiveCompanyName());
   const [menuFilterQuery, setMenuFilterQuery] = useState('');
 
-  const handleCompanyChange = (company) => {
-    if (company) {
-      localStorage.setItem('company', JSON.stringify(company));
+  const handleCompanyChange = async (company) => {
+    if (!company) return;
+    try {
+      await switchCompany(company);
       setCompanyName(company.nama_perusahaan);
       window.dispatchEvent(new Event('company:updated'));
       window.location.reload();
+    } catch (error) {
+      toastService.error(error.message || 'Gagal pindah perusahaan');
     }
   };
 
