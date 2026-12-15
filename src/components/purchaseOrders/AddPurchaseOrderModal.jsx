@@ -11,6 +11,7 @@ import { TabContainer, Tab, TabContent, TabPanel } from '../ui/Tabs.jsx';
 import { useConfirmationDialog } from '../ui/ConfirmationDialog.jsx';
 import HeroIcon from '../atoms/HeroIcon.jsx';
 import { useNavigate } from 'react-router-dom';
+import { buildCreatePoErrorMessage } from '../../utils/purchaseOrderError.js';
 
 const AddPurchaseOrderModal = ({
   isOpen,
@@ -365,7 +366,7 @@ const AddPurchaseOrderModal = ({
       setError(errorMessage);
       openConfirmationDialog({
         title: '❌ Pembuatan Purchase Order Gagal',
-        message: `Pembuatan Purchase Order GAGAL.\n\nData PO TIDAK dimasukkan ke dalam sistem.\n\n📋 Penyebab:\n${errorMessage}\n\nSilakan pastikan Schedule Price dan Master Data sudah lengkap sebelum mencoba kembali.`,
+        message: buildCreatePoErrorMessage(errorMessage),
         confirmText: 'Tutup',
         cancelText: null,
         type: 'danger',

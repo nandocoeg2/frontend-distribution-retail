@@ -1,4 +1,5 @@
 import authService from './authService';
+import api from './apiService';
 
 const API_URL = `${process.env.BACKEND_BASE_URL}api/v1/purchase-orders`;
 
@@ -103,13 +104,10 @@ const purchaseOrderService = {
     return response.json();
   },
 
-  // Create purchase order dengan file upload
+  // Create purchase order dengan file upload.
+  // Lewat apiService agar token yang kedaluwarsa diperbarui otomatis dan
+  // company aktif ikut terkirim (header x-company-id).
   createPurchaseOrder: async (formData, files = []) => {
-    const accessToken = localStorage.getItem('token');
-    if (!accessToken) {
-      throw new Error('No access token found');
-    }
-
     const data = new FormData();
 
     // Append form data
@@ -126,20 +124,9 @@ const purchaseOrderService = {
       });
     }
 
-    const response = await fetch(`${API_URL}/`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${accessToken}`,
-      },
-      body: data,
+    return api.post('/purchase-orders/', data, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || 'Failed to create purchase order');
-    }
-
-    return response.json();
   },
 
   // Update purchase order
