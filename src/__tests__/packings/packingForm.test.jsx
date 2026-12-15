@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, renderHook, act } from '@testing-library/react';
+import { render, screen, cleanup, renderHook, act, fireEvent } from '@testing-library/react';
 import usePackingForm from '../../hooks/usePackingForm';
 import PackingForm from '../../components/packings/PackingForm';
 
@@ -188,5 +188,51 @@ describe('PackingForm component', () => {
     expect(screen.getByText('Grand Total')).toBeDefined();
 
     unmount();
+  });
+
+  const twoItemPacking = {
+    id: 'packing-1',
+    packingBoxes: [
+      {
+        no_box: 'BOX-001',
+        statusId: 'status-box-1',
+        packingBoxItems: [{ nama_barang: 'Item Alpha', quantity: 5, itemId: 'item-1' }],
+      },
+    ],
+    purchaseOrder: {
+      purchaseOrderDetails: [
+        { itemId: 'item-1', nama_barang: 'Item Alpha' },
+        { itemId: 'item-2', nama_barang: 'Item Beta' },
+      ],
+    },
+  };
+
+  it('saves when one item is 0 and creates no box for it', async () => {
+    mockPackingOperations.updatePackingData.mockClear();
+    render(<PackingForm initialData={twoItemPacking} />);
+
+    // Item Beta has no box yet, but is still listed with qty 0
+    expect(screen.getByText('Item Beta')).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update'));
+    });
+
+    const [, payload] = mockPackingOperations.updatePackingData.mock.calls[0];
+    expect(payload.packingBoxes).toHaveLength(1);
+    expect(payload.packingBoxes[0].packingBoxItems[0].itemId).toBe('item-1');
+  });
+
+  it('rejects saving when every item is 0', async () => {
+    mockPackingOperations.updatePackingData.mockClear();
+    const { container } = render(<PackingForm initialData={twoItemPacking} />);
+
+    fireEvent.change(container.querySelector('input[min="0"]'), { target: { value: '0' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update'));
+    });
+
+    expect(screen.getByText('Minimal satu barang harus memiliki qty lebih dari 0.')).toBeDefined();
+    expect(mockPackingOperations.updatePackingData).not.toHaveBeenCalled();
   });
 });

@@ -117,8 +117,9 @@ const PackingForm = ({ initialData = null, onSuccess, onCancel }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (previewData.some((item) => (Number(item.totalQty) || 0) <= 0)) {
-      setErrorMessage('Qty untuk setiap barang harus lebih dari 0.');
+    // Qty 0 = barang tidak diproses (tidak dibuatkan box), tapi minimal satu harus diisi
+    if (grandTotalQty <= 0) {
+      setErrorMessage('Minimal satu barang harus memiliki qty lebih dari 0.');
       return;
     }
 

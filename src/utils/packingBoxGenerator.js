@@ -50,6 +50,24 @@ export const extractGroupedItemsFromPacking = (initialData) => {
     });
   });
 
+  // PO items without any box (qty was set to 0) stay listed so they can be refilled
+  (initialData.purchaseOrder?.purchaseOrderDetails || []).forEach((detail) => {
+    const itemId = detail.itemId || detail.item?.id;
+    if (!itemId || itemsMap.has(itemId)) return;
+
+    itemsMap.set(itemId, {
+      itemId,
+      nama_barang: detail.nama_barang || detail.item?.nama_barang || '',
+      plu: detail.item?.plu || detail.plu || '-',
+      satuan: detail.item?.itemStock?.uom || detail.item?.uom || 'PCS',
+      qtyPerCarton:
+        detail.item?.itemStock?.qty_per_carton || detail.item?.qty_per_carton || 250,
+      totalQty: 0,
+      statusId: '',
+      boxes: [],
+    });
+  });
+
   // Preserve order by lowest box number
   const itemsArray = Array.from(itemsMap.values()).sort((a, b) => {
     const minA = a.boxes.length > 0 ? Math.min(...a.boxes) : 999999;
