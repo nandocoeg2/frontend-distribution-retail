@@ -11,7 +11,7 @@ import { TabContainer, Tab, TabContent, TabPanel } from '../ui/Tabs.jsx';
 import { useConfirmationDialog } from '../ui/ConfirmationDialog.jsx';
 import HeroIcon from '../atoms/HeroIcon.jsx';
 import { useNavigate } from 'react-router-dom';
-import { buildCreatePoErrorMessage } from '../../utils/purchaseOrderError.js';
+import { buildCreatePoErrorMessage, isTechnicalError } from '../../utils/purchaseOrderError.js';
 
 const AddPurchaseOrderModal = ({
   isOpen,
@@ -363,7 +363,13 @@ const AddPurchaseOrderModal = ({
       }
     } catch (err) {
       const errorMessage = err?.response?.data?.error?.message || err?.message || 'Failed to create purchase order';
-      setError(errorMessage);
+      // Detail teknis cukup di console; user hanya melihat pesan ringkas.
+      console.error('Create PO failed:', errorMessage);
+      setError(
+        isTechnicalError(errorMessage)
+          ? 'Terjadi kesalahan pada sistem saat menyimpan data. Silakan coba lagi.'
+          : errorMessage
+      );
       openConfirmationDialog({
         title: '❌ Pembuatan Purchase Order Gagal',
         message: buildCreatePoErrorMessage(errorMessage),
@@ -452,6 +458,8 @@ const AddPurchaseOrderModal = ({
     const companyId = authService.getCompanyData()?.id;
     const submitData = {
       ...formData,
+      // 'SINGLE' hanya mode form di UI; enum POType di database hanya MANUAL / AUTO.
+      po_type: 'MANUAL',
       companyId: companyId,
       purchaseOrderDetails:
         formData.po_type === 'SINGLE'

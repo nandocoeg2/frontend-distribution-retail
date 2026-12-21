@@ -1,8 +1,19 @@
 const MASTER_DATA_PATTERN = /schedule price|master data/i;
 
+// Ciri error teknis (Prisma, stack trace, path server) yang tidak perlu dilihat user.
+const TECHNICAL_PATTERN = /invalid `|prisma|invocation|\/app\/dist\/|\.js:\d+|\.ts:\d+|\bat\s+\S+\s+\(|Expected \w+\./i;
+const MAX_MESSAGE_LENGTH = 300;
+
+export const isTechnicalError = (errorMessage) =>
+  typeof errorMessage === 'string' &&
+  (TECHNICAL_PATTERN.test(errorMessage) || errorMessage.length > MAX_MESSAGE_LENGTH);
+
 const explainCause = (errorMessage) => {
   if (errorMessage === 'Unauthorized') {
     return 'Sesi login sudah habis. Silakan login ulang.';
+  }
+  if (isTechnicalError(errorMessage)) {
+    return 'Terjadi kesalahan pada sistem saat menyimpan data. Silakan coba lagi, dan hubungi tim support jika masih berulang.';
   }
   return errorMessage;
 };
