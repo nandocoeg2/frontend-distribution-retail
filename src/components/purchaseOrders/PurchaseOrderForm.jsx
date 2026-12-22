@@ -40,7 +40,7 @@ const PurchaseOrderForm = ({
     fetchOptions: searchTermOfPayments
   } = useTermOfPaymentAutocomplete({
     selectedValue: formData.termin_bayar,
-    valueKey: 'kode_top'
+    valueKey: 'id'
   });
 
   // Fetch purchase order statuses on component mount
@@ -289,7 +289,7 @@ const PurchaseOrderForm = ({
               onChange={handleInputChange}
               placeholder='Cari Term of Payment'
               displayKey='label'
-              valueKey='kode_top'
+              valueKey='id'
               disabled={termOfPaymentLoading}
               loading={termOfPaymentLoading}
               onSearch={searchTermOfPayments}
