@@ -447,7 +447,8 @@ const PurchaseOrderTableServerSide = forwardRef(({
         },
         cell: (info) => <span className="text-xs text-gray-600">{info.getValue() ? formatDate(info.getValue()) : '-'}</span>,
       }),
-      columnHelper.accessor('delivery_date', {
+      columnHelper.accessor((row) => row.delivery_date || row.tanggal_batas_kirim, {
+        id: 'delivery_date',
         size: 110,
         header: ({ column }) => {
           const filterValue = column.getFilterValue() || { from: '', to: '' };
