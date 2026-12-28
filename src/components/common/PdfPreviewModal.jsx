@@ -84,13 +84,31 @@ const PdfPreviewModal = ({
         }
     }, [isOpen, htmlContent]);
 
-    const handlePrint = useCallback(() => {
+    const handlePrint = useCallback(async () => {
+        // Di aplikasi desktop, cetak lewat jendela terpisah supaya pindah PT
+        // tidak menghentikan cetakan yang sedang jalan.
+        if (window.printBridge) {
+            try {
+                // Margin body disamakan dengan preview di iframe
+                const { success, failureReason } = await window.printBridge.printHtml(
+                    `${htmlContent}<style>html, body { margin: 0 !important; }</style>`
+                );
+                if (!success && !/cancell?ed/i.test(failureReason || '')) {
+                    alert('Gagal mencetak: ' + failureReason);
+                }
+            } catch (error) {
+                console.error('Error printing document:', error);
+                alert('Gagal mencetak: ' + error.message);
+            }
+            return;
+        }
+
         if (iframeRef.current) {
             const iframe = iframeRef.current;
             iframe.contentWindow?.focus();
             iframe.contentWindow?.print();
         }
-    }, []);
+    }, [htmlContent]);
 
     const handleDownload = useCallback(async () => {
         if (!htmlContent) return;

@@ -1,5 +1,6 @@
 const { app, BrowserWindow, session } = require('electron');
 const path = require('node:path');
+const { registerPrintHandler } = require('./printWindow');
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (require('electron-squirrel-startup')) {
@@ -21,7 +22,7 @@ const createWindow = () => {
 
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    title: 'ERP PT DOVEN TRADECO v1.0.32',
+    title: 'ERP PT DOVEN TRADECO v1.0.34',
     width: 800,
     height: 600,
     webPreferences: {
@@ -46,6 +47,7 @@ const createWindow = () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  registerPrintHandler();
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the
