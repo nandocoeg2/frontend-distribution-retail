@@ -96,11 +96,24 @@ const EXPORT_COLUMNS = [
   { key: 'potongan_b', header: 'POT B (%)', type: 'number' },
   { key: 'harga_after_potongan_b', header: 'HARGA SETELAH POT B', type: 'number' },
   { key: 'total', header: 'TOTAL HARGA', type: 'number' },
-  { key: 'sub_total', header: 'SUB TOTAL', type: 'number' },
-  { key: 'total_discount', header: 'TOTAL DISKON', type: 'number' },
+  // Tanpa type 'number' supaya sel kosong tetap kosong (bukan 0)
+  { key: 'sub_total', header: 'SUB TOTAL' },
+  { key: 'total_discount', header: 'TOTAL DISKON' },
   { key: 'ppn_percentage', header: 'PPN (%)', type: 'number' },
-  { key: 'grand_total', header: 'GRAND TOTAL', type: 'number' },
+  { key: 'grand_total', header: 'GRAND TOTAL' },
 ];
+
+// Nominal level invoice hanya di baris pertama tiap invoice, supaya tidak dobel saat di-SUM
+const blankRepeatedTotals = (rows) => {
+  const seen = new Set();
+  return rows.map((row) => {
+    if (!seen.has(row.no_invoice)) {
+      seen.add(row.no_invoice);
+      return row;
+    }
+    return { ...row, sub_total: '', total_discount: '', grand_total: '' };
+  });
+};
 
 const InvoicePengirimanExportPreviewModal = ({
   isOpen,
@@ -726,7 +739,7 @@ const InvoicePengirimanExportPreviewModal = ({
     }
     exportPreviewRowsToExcel({
       columns: EXPORT_COLUMNS,
-      rows,
+      rows: blankRepeatedTotals(rows),
       fileName: `Invoice_Pengiriman_${exportTimestamp()}.xlsx`,
       sheetName: 'Invoice Pengiriman',
     });
