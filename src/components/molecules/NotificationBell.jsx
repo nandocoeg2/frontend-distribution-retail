@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { getDatabaseYear } from '../../services/databaseYear';
 import { toast } from 'react-toastify';
 import notificationService from '../../services/notificationService.js';
 import authService from '../../services/authService.js';
@@ -26,7 +27,7 @@ const NotificationBell = () => {
       }
 
       // Pass token as query param for SSE authentication
-      const sseUrl = `${process.env.BACKEND_BASE_URL}api/v1/notifications/stream?token=${encodeURIComponent(token)}`;
+      const sseUrl = `${process.env.BACKEND_BASE_URL}api/v1/notifications/stream?token=${encodeURIComponent(token)}&dbYear=${getDatabaseYear() || ''}`;
 
       // Create EventSource with fetch polyfill for auth support
       const eventSource = new EventSource(sseUrl, { withCredentials: true });

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import useLogin from '../hooks/useLogin';
 import HeroIcon from '../components/atoms/HeroIcon.jsx';
 import Autocomplete from '../components/common/Autocomplete.jsx';
+import DatabaseYearSelect from '../components/molecules/DatabaseYearSelect.jsx';
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -50,6 +51,11 @@ const Login = () => {
           )}
 
           <form onSubmit={handleSubmit} className='space-y-6'>
+            <DatabaseYearSelect
+              label='Tahun Data'
+              className='block text-sm font-semibold text-slate-700'
+              selectClassName='block w-full mt-2 px-4 py-3.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600'
+            />
             <div>
               <label
                 htmlFor='username'

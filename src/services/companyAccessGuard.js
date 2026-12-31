@@ -1,6 +1,7 @@
 import axios from 'axios';
 import toastService from './toastService';
 import authService from './authService';
+import { getDatabaseYear } from './databaseYear';
 
 // Global handling for "active company was revoked" (HTTP 403 from the backend
 // auth middleware). Installed once, before any service is created, so it covers
@@ -78,7 +79,25 @@ const axiosRejected = async (error) => {
   return Promise.reject(error);
 };
 
+const addDatabaseYear = (config) => {
+  const year = getDatabaseYear();
+  if (year) config.headers['x-db-year'] = year;
+  return config;
+};
+
+// Hanya untuk request ke backend sendiri, tanpa menimpa header yang sudah diisi
+const withDatabaseYear = ([input, init]) => {
+  const year = getDatabaseYear();
+  const url = typeof input === 'string' ? input : input?.url || String(input);
+  if (!year || !url.startsWith(apiBase())) return [input, init];
+
+  const headers = new Headers(init?.headers || input?.headers);
+  if (!headers.has('x-db-year')) headers.set('x-db-year', year);
+  return [input, { ...init, headers }];
+};
+
 const attach = (instance) => {
+  instance.interceptors.request.use(addDatabaseYear);
   instance.interceptors.response.use((response) => response, axiosRejected);
   return instance;
 };
@@ -95,7 +114,7 @@ export const installCompanyAccessGuard = () => {
   // Native fetch used by many services.
   if (nativeFetch) {
     window.fetch = async (...args) => {
-      const response = await nativeFetch(...args);
+      const response = await nativeFetch(...withDatabaseYear(args));
       if (response.status === 403) {
         const target = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
         if (!target.includes(MY_COMPANIES_PATH)) {

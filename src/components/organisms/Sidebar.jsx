@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getActiveCompanyName } from '../../utils/companyUtils';
 import CompanySwitcher from './CompanySwitcher.jsx';
+import DatabaseYearSelect from '../molecules/DatabaseYearSelect.jsx';
 import authService from '../../services/authService';
 import { switchCompany } from '../../services/switchCompany';
 import toastService from '../../services/toastService';
@@ -435,6 +436,13 @@ const Sidebar = ({ isCollapsed, setIsCollapsed, menus = [], onLogout }) => {
     >
       {/* Decorative gradient overlay */}
       <div className='absolute inset-0 pointer-events-none bg-gradient-to-br from-blue-600/10 via-purple-600/5 to-transparent'></div>
+
+      <DatabaseYearSelect
+        authenticated
+        label={isCollapsed ? '' : 'Tahun data'}
+        className='flex items-center justify-between gap-2 px-4 py-2 text-xs font-semibold text-slate-300 border-b border-white/10'
+        selectClassName='bg-slate-800 text-white text-sm font-bold rounded-lg px-2 py-1 border border-white/10'
+      />
 
       {/* Header */}
       <div className='relative px-4 py-5 border-b border-white/10'>
