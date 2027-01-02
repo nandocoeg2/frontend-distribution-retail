@@ -22,7 +22,7 @@ const createWindow = () => {
 
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    title: 'ERP PT DOVEN TRADECO v1.0.36',
+    title: 'ERP PT DOVEN TRADECO v1.0.37',
     width: 800,
     height: 600,
     webPreferences: {
