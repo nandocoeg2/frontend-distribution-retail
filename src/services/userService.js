@@ -22,6 +22,21 @@ class UserService {
       }
       return config;
     });
+
+    // Access token kedaluwarsa: perbarui diam-diam lalu ulangi sekali.
+    this.api.interceptors.response.use(undefined, async (error) => {
+      const { config, response } = error;
+      if (response?.status === 401 && config && !config._retried && authService.getRefreshToken()) {
+        config._retried = true;
+        try {
+          await authService.refreshAccessToken();
+        } catch (refreshError) {
+          throw error; // sesi benar-benar habis
+        }
+        return this.api(config);
+      }
+      throw error;
+    });
   }
 
   async getAllUsers(page = 1, limit = 10) {
@@ -89,30 +104,15 @@ class UserService {
     await this.api.put(`/users/${id}/companies`, { companyIds });
   }
 
+  // Error axios diteruskan apa adanya supaya status & pesan backend tetap terbaca di form.
   async createUser(userData) {
-    try {
-      const response = await this.api.post('/users', userData);
-      return response.data.data;
-    } catch (error) {
-      console.error('Error creating user:', error);
-      if (error.response?.data?.message) {
-        throw new Error(error.response.data.message);
-      }
-      throw error;
-    }
+    const response = await this.api.post('/users', userData);
+    return response.data.data;
   }
 
   async updateUser(id, userData) {
-    try {
-      const response = await this.api.put(`/users/${id}`, userData);
-      return response.data.data;
-    } catch (error) {
-      console.error(`Error updating user with id ${id}:`, error);
-      if (error.response?.data?.message) {
-        throw new Error(error.response.data.message);
-      }
-      throw error;
-    }
+    const response = await this.api.put(`/users/${id}`, userData);
+    return response.data.data;
   }
 
   async deleteUser(id) {

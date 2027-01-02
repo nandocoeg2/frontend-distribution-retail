@@ -130,7 +130,9 @@ const EditUserModal = ({ show, onClose, user, onUserUpdated, handleAuthError, ca
       toastService.success('User updated successfully');
       onUserUpdated();
     } catch (err) {
-      if (handleAuthError && handleAuthError(err)) {
+      // handleAuthError selalu logout, jadi hanya dipanggil kalau sesi habis.
+      if (err.response?.status === 401) {
+        handleAuthError?.();
         return;
       }
       const errorMessage = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to update user';

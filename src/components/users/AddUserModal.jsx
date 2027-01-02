@@ -39,7 +39,9 @@ const AddUserModal = ({ show, onClose, onUserAdded, handleAuthError }) => {
       toastService.success('User created successfully');
       onUserAdded();
     } catch (err) {
-      if (handleAuthError && handleAuthError(err)) {
+      // handleAuthError selalu logout, jadi hanya dipanggil kalau sesi habis.
+      if (err.response?.status === 401) {
+        handleAuthError?.();
         return;
       }
       const errorMessage = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to create user';
